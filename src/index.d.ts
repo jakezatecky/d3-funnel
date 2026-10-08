@@ -38,9 +38,9 @@ export interface FunnelDatum {
     fillColor?: string;
     /** A block-level override of the `{f}` formatted value. */
     formattedValue?: string | number;
-    /** Whether to hide the formatted label for this block. */
+    /** Whether to hide the formatted labels for this block. */
     hideLabel?: boolean;
-    /** A block-level override for `label.color`. Hex only. */
+    /** A block-level override for `label.inside.color`. Hex only. */
     labelColor?: string;
     /** A block-level override for `label.fontSize`. */
     labelFontSize?: string;
@@ -69,17 +69,20 @@ export interface FunnelBlock<TDatum extends FunnelDatum = FunnelDatum> {
         actual: string;
     };
     label: {
+        /** Whether the block shows its labels, which is false when `hideLabel` is set. */
         enabled: boolean;
         /** The unformatted label. */
         raw: string;
-        /** The result of `label.format`. */
-        formatted: string;
-        /** The label color. */
-        color: string;
         /** The label font size. */
         fontSize: string;
         /** The label font family. */
         fontFamily: string | null;
+        inside: {
+            /** The result of `label.inside.format`. */
+            formatted: string;
+            /** The inside label color. */
+            color: string;
+        };
     };
     tooltip: {
         /** The result of `tooltip.format`. */
@@ -89,6 +92,16 @@ export interface FunnelBlock<TDatum extends FunnelDatum = FunnelDatum> {
         /** The result of `accessibility.blockFormat`. */
         formatted: string;
     };
+}
+
+/**
+ * Label properties that `drawLabel()` uses in place of a block's own, in the shape of the block's
+ * `label` data.
+ */
+export interface FunnelLabelOverrides {
+    fontSize?: FunnelBlock['label']['fontSize'];
+    fontFamily?: FunnelBlock['label']['fontFamily'];
+    inside?: Partial<Pick<FunnelBlock['label']['inside'], 'color'>>;
 }
 
 /**
@@ -169,24 +182,27 @@ export interface FunnelSettings<TDatum extends FunnelDatum = FunnelDatum> {
         };
     };
     label: {
-        /** Whether the block labels should be displayed. */
-        enabled: boolean;
         /** Any valid font family for the labels. */
         fontFamily: string | null;
         /** Any valid font size for the labels. */
         fontSize: string;
         /** The height of each line of a label, as a multiple of its font size. */
         lineHeight: number;
-        /** Any valid hex color for the labels. */
-        color: string;
-        /** The label format. */
-        format: FunnelFormat;
-        /** Where to place labels within their blocks. */
-        verticalAlign: 'top' | 'middle' | 'bottom';
-        /** Whether to truncate labels wider than their blocks with an ellipsis. */
-        overflow: 'visible' | 'ellipsis';
-        /** The pixel padding between a label and the edges of its block. */
-        padding: number;
+        /** The labels drawn within each block. */
+        inside: {
+            /** Whether the inside labels should be displayed. */
+            enabled: boolean;
+            /** Any valid hex color for the inside labels. */
+            color: string;
+            /** The inside label format. */
+            format: FunnelFormat;
+            /** Where to place the inside labels within their blocks. */
+            verticalAlign: 'top' | 'middle' | 'bottom';
+            /** Whether to truncate inside labels wider than their blocks with an ellipsis. */
+            overflow: 'visible' | 'ellipsis';
+            /** The pixel padding between an inside label and the edges of its block. */
+            padding: number;
+        };
     };
     tooltip: {
         /** Whether tooltips should be enabled on hover. */
@@ -255,13 +271,13 @@ declare class D3Funnel {
     draw<TDatum extends FunnelDatum>(data: readonly TDatum[], options?: FunnelOptions<TDatum>): void;
 
     /**
-     * Redraw the label of a single block, replacing its current label. The overrides apply only to
-     * this drawing, so calling this again without them restores the block's original label.
+     * Redraw the labels of a single block, replacing its current labels. The overrides apply only
+     * to this drawing, so calling this again without them restores the block's original labels.
      *
      * @param index     The index of the block.
      * @param overrides Label properties to use in place of the block's own.
      */
-    drawLabel(index: number, overrides?: Partial<Pick<FunnelBlock['label'], 'color' | 'fontSize' | 'fontFamily'>>): void;
+    drawLabel(index: number, overrides?: FunnelLabelOverrides): void;
 
     /**
      * Remove the funnel and its events from the DOM.

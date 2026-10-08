@@ -90,15 +90,15 @@ A block's _length_ is its size along the main axis, and its _breadth_ is its siz
 | `block.gap`                    | The pixel space between blocks. The funnel's outline is preserved.       | number   | `0`                   |
 | `block.highlight.enabled`      | Whether the blocks are highlighted on hover.                             | bool     | `false`               |
 | `block.highlight.shade`        | The shade adjustment of a highlighted block, from `-1` to `1`.           | number   | `-0.2`                |
-| `label.enabled`                | Whether the block labels should be displayed.                            | bool     | `true`                |
 | `label.fontFamily`             | Any valid font family for the labels.                                    | string   | `null`                |
 | `label.fontSize`               | Any valid font size for the labels.                                      | string   | `'14px'`              |
 | `label.lineHeight`             | The height of each line of a label, as a multiple of its font size.      | number   | `1.4`                 |
-| `label.color`                  | Any valid hex color for the labels.                                      | string   | `'#fff'`              |
-| `label.format`                 | Either `function(label, value)` or a format string. See below.           | mixed    | `'{l}: {f}'`          |
-| `label.verticalAlign`          | Where to place labels within their blocks: `top`, `middle`, or `bottom`. | string   | `'middle'`            |
-| `label.overflow`               | Either `'visible'` or `'ellipsis'` to truncate labels wider than blocks. | string   | `'visible'`           |
-| `label.padding`                | The pixel padding between a label and the edges of its block.            | number   | `5`                   |
+| `label.inside.enabled`         | Whether to display labels within the blocks.                             | bool     | `true`                |
+| `label.inside.color`           | Any valid hex color for the inside labels.                               | string   | `'#fff'`              |
+| `label.inside.format`          | Either `function(label, value)` or a format string. See below.           | mixed    | `'{l}: {f}'`          |
+| `label.inside.verticalAlign`   | Where to place labels within their blocks: `top`, `middle`, or `bottom`. | string   | `'middle'`            |
+| `label.inside.overflow`        | Either `'visible'` or `'ellipsis'` to truncate labels wider than blocks. | string   | `'visible'`           |
+| `label.inside.padding`         | The pixel padding between a label and the edges of its block.            | number   | `5`                   |
 | `tooltip.enabled`              | Whether tooltips should be enabled on hover.                             | bool     | `false`               |
 | `tooltip.format`               | Either `function(label, value)` or a format string. See below.           | mixed    | `'{l}: {f}'`          |
 | `tooltip.offset`               | The pixel distance between the tooltip and the mouse.                    | number   | `5`                   |
@@ -126,7 +126,7 @@ The first block is always at the funnel's wide end, so a funnel that flows `'up'
 To put the first block at the narrow tip instead, reverse the data.
 
 The `chart.width` and `chart.height` options always describe the chart on screen, so a horizontal funnel usually suits a container that is wider than it is tall.
-The blocks of a horizontal funnel are often shorter than their labels, so consider setting `label.overflow` to `'ellipsis'`.
+The blocks of a horizontal funnel are often shorter than their labels, so consider setting `label.inside.overflow` to `'ellipsis'`.
 
 ### Curved Funnels with Gaps
 
@@ -206,7 +206,7 @@ chart.draw(data, {
 
 ### Label/Tooltip Format
 
-The options `label.format`, `tooltip.format`, and `accessibility.blockFormat` can each be either a function or a string.
+The options `label.inside.format`, `tooltip.format`, and `accessibility.blockFormat` can each be either a function or a string.
 The following keys will be substituted by the string formatter:
 
 | Key     | Description                  |
@@ -219,19 +219,20 @@ The following keys will be substituted by the string formatter:
 
 Block-based events are passed a DOM `event` and a `data` object containing the following elements:
 
-| Key              | Type   | Description                           |
-| ---------------- | ------ | ------------------------------------- |
-| index            | number | The index of the block.               |
-| data             | mixed  | The block's original data entry.      |
-| node             | object | The DOM node of the block.            |
-| value            | number | The numerical value.                  |
-| fill.raw         | string | The original block color.             |
-| fill.actual      | string | The actual color (may be a gradient). |
-| label.raw        | string | The unformatted label.                |
-| label.formatted  | string | The result of `options.label.format`. |
-| label.color      | string | The label color.                      |
-| label.fontSize   | string | The label font size.                  |
-| label.fontFamily | string | The label font family, if any.        |
+| Key                    | Type   | Description                                  |
+| ---------------------- | ------ | -------------------------------------------- |
+| index                  | number | The index of the block.                      |
+| data                   | mixed  | The block's original data entry.             |
+| node                   | object | The DOM node of the block.                   |
+| value                  | number | The numerical value.                         |
+| fill.raw               | string | The original block color.                    |
+| fill.actual            | string | The actual color (may be a gradient).        |
+| label.enabled          | bool   | Whether the block shows its labels.          |
+| label.raw              | string | The unformatted label.                       |
+| label.fontSize         | string | The label font size.                         |
+| label.fontFamily       | string | The label font family, if any.               |
+| label.inside.formatted | string | The result of `options.label.inside.format`. |
+| label.inside.color     | string | The inside label color.                      |
 
 An example `data` object is below:
 
@@ -243,11 +244,14 @@ An example `data` object is below:
     value: 150,
     fill: { raw: "#ff7f0e", actual: "#ff7f0e" },
     label: {
+        enabled: true,
         raw: 'Visitors',
-        formatted: 'Visitors: 150',
-        color: '#fff',
         fontSize: '14px',
         fontFamily: null,
+        inside: {
+            formatted: 'Visitors: 150',
+            color: '#fff',
+        },
     },
 },
 ```
@@ -294,7 +298,9 @@ D3Funnel.defaults = _.merge(D3Funnel.defaults, {
         },
     },
     label: {
-        format: '{l}: ${f}',
+        inside: {
+            format: '{l}: ${f}',
+        },
     },
 });
 ```
@@ -309,9 +315,9 @@ Below is a complete list of all block-level options:
 | label           | mixed  | **Required.** The label to associate with the block.            | `'Students'`  |
 | value           | number | **Required.** The value (or count) to associate with the block. | `500`         |
 | fillColor       | string | A row-level override for `block.fill.colors`. Hex only.         | `'#702963'`   |
-| formattedValue  | mixed  | A row-level override for `label.format`.                        | `'USD: $150'` |
-| hideLabel       | bool   | Whether to hide the formatted label for this block.             | `true`        |
-| labelColor      | string | A row-level override for `label.color`. Hex only.               | `'#333'`      |
+| formattedValue  | mixed  | A row-level override of the `{f}` formatted value.              | `'USD: $150'` |
+| hideLabel       | bool   | Whether to hide the formatted labels for this block.            | `true`        |
+| labelColor      | string | A row-level override for `label.inside.color`. Hex only.        | `'#333'`      |
 | labelFontSize   | string | A row-level override for `label.fontSize`.                      | `'18px'`      |
 | labelFontFamily | string | A row-level override for `label.fontFamily`.                    | `'Georgia'`   |
 
@@ -321,8 +327,9 @@ Additional methods beyond `draw()` are accessible after instantiating the chart:
 
 ### `drawLabel(index, overrides?)`
 
-Redraws the label of the block at `index`, optionally with a different `color`, `fontSize`, or `fontFamily`.
-Overrides apply only to that drawing, so calling `drawLabel(index)` again restores the block's original label.
+Redraws the labels of the block at `index`, optionally with a different `fontSize`, `fontFamily`, or `inside.color`.
+The overrides take the same shape as the block's `label` [event data](#event-data).
+Overrides apply only to that drawing, so calling `drawLabel(index)` again restores the block's original labels.
 For example, to enlarge a block's label while the mouse is over it:
 
 ``` javascript

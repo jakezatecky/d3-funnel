@@ -18,7 +18,9 @@ const settings = {
     },
     horizontal: {
         label: {
-            overflow: 'ellipsis',
+            inside: {
+                overflow: 'ellipsis',
+            },
         },
     },
     gradient: {
@@ -150,7 +152,9 @@ function onChange() {
             minLength: 40,
         },
         label: {
-            format: '{l}\n{f}',
+            inside: {
+                format: '{l}\n{f}',
+            },
         },
         accessibility: {
             chartName: !blockLevelColors.checked ? 'Hiring funnel' : 'Color funnel',

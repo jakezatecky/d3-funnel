@@ -50,15 +50,17 @@ class D3Funnel {
             },
         },
         label: {
-            enabled: true,
             fontFamily: null,
             fontSize: '14px',
             lineHeight: 1.4,
-            color: '#fff',
-            format: '{l}: {f}',
-            verticalAlign: 'middle',
-            overflow: 'visible',
-            padding: 5,
+            inside: {
+                enabled: true,
+                color: '#fff',
+                format: '{l}: {f}',
+                verticalAlign: 'middle',
+                overflow: 'visible',
+                padding: 5,
+            },
         },
         tooltip: {
             enabled: false,
@@ -174,7 +176,7 @@ class D3Funnel {
 
         // Set color scales
         this.colorizer.setInstanceId(this.id);
-        this.colorizer.setLabelColor(this.options.label.color);
+        this.colorizer.setLabelColor(this.options.label.inside.color);
         this.colorizer.setColors(this.options.block.fill.colors);
 
         this.blocks = this.standardizeData(data);
@@ -327,10 +329,12 @@ class D3Funnel {
                 label: {
                     enabled: !block.hideLabel,
                     raw: block.label,
-                    formatted: LabelFormatter.format(block, label.format),
-                    color: this.colorizer.getLabelColor(block.labelColor),
                     fontSize: block.labelFontSize ?? label.fontSize,
                     fontFamily: block.labelFontFamily ?? label.fontFamily,
+                    inside: {
+                        formatted: LabelFormatter.format(block, label.inside.format),
+                        color: this.colorizer.getLabelColor(block.labelColor),
+                    },
                 },
                 tooltip: {
                     formatted: LabelFormatter.format(block, tooltip.format),
@@ -1104,12 +1108,13 @@ class D3Funnel {
     }
 
     /**
-     * Draw the label of the given block, replacing any label already drawn there. The overrides
+     * Draw the labels of the given block, replacing any labels already drawn there. The overrides
      * apply only to this drawing, so calling this again without them restores the block's original
-     * label.
+     * labels.
      *
      * @param {int}    index
-     * @param {Object} overrides Any of `color`, `fontSize`, and `fontFamily`.
+     * @param {Object} overrides Any of `fontSize`, `fontFamily`, and `inside.color`, in the shape
+     *                           of the block's `label` data.
      *
      * @return {void}
      */
@@ -1122,9 +1127,9 @@ class D3Funnel {
             return;
         }
 
-        this.labeler.draw(
+        this.labeler.drawInside(
             group,
-            { ...this.blocks[index].label, ...overrides },
+            Utils.extend(this.blocks[index].label, overrides),
             this.getBlockBounds(index),
         );
     }

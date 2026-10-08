@@ -7,25 +7,28 @@ describe('Labeler', () => {
     let container;
     let group;
 
-    function getLabeler(options = {}) {
+    function getLabeler(insideOptions = {}) {
         return new Labeler({
-            enabled: true,
             lineHeight: 1,
-            verticalAlign: 'middle',
-            overflow: 'visible',
-            padding: 5,
-            ...options,
+            inside: {
+                enabled: true,
+                verticalAlign: 'middle',
+                overflow: 'visible',
+                padding: 5,
+                ...insideOptions,
+            },
         });
     }
 
-    function getLabel(label = {}) {
+    function getLabel({ enabled = true, formatted = 'Label' } = {}) {
         return {
-            enabled: true,
-            formatted: 'Label',
-            color: '#fff',
+            enabled,
             fontSize: '20px',
             fontFamily: null,
-            ...label,
+            inside: {
+                formatted,
+                color: '#fff',
+            },
         };
     }
 
@@ -57,9 +60,9 @@ describe('Labeler', () => {
         container.remove();
     });
 
-    describe('draw', () => {
+    describe('drawInside', () => {
         it('should draw each line of the label at the center of the bounds', () => {
-            getLabeler().draw(group, getLabel({ formatted: 'First\nSecond' }), getBounds());
+            getLabeler().drawInside(group, getLabel({ formatted: 'First\nSecond' }), getBounds());
 
             assert.equal('150', getText().getAttribute('x'));
             assert.deepEqual(['First', 'Second'], getLines().map((line) => line.textContent));
@@ -68,31 +71,31 @@ describe('Labeler', () => {
         it('should replace an existing label', () => {
             const labeler = getLabeler();
 
-            labeler.draw(group, getLabel({ formatted: 'First' }), getBounds());
-            labeler.draw(group, getLabel({ formatted: 'Second' }), getBounds());
+            labeler.drawInside(group, getLabel({ formatted: 'First' }), getBounds());
+            labeler.drawInside(group, getLabel({ formatted: 'Second' }), getBounds());
 
             assert.equal(1, container.querySelectorAll('text').length);
             assert.equal('Second', getText().textContent);
         });
 
-        it('should remove an existing label when the label is disabled', () => {
+        it('should remove an existing label when the block hides its labels', () => {
             const labeler = getLabeler();
 
-            labeler.draw(group, getLabel(), getBounds());
-            labeler.draw(group, getLabel({ enabled: false }), getBounds());
+            labeler.drawInside(group, getLabel(), getBounds());
+            labeler.drawInside(group, getLabel({ enabled: false }), getBounds());
 
             assert.isNull(getText());
         });
 
-        it('should draw nothing when labels are disabled', () => {
-            getLabeler({ enabled: false }).draw(group, getLabel(), getBounds());
+        it('should draw nothing when inside labels are disabled', () => {
+            getLabeler({ enabled: false }).drawInside(group, getLabel(), getBounds());
 
             assert.isNull(getText());
         });
 
         it('should align the label within the top and bottom of the bounds', () => {
             const getY = (verticalAlign) => {
-                getLabeler({ verticalAlign }).draw(group, getLabel(), getBounds());
+                getLabeler({ verticalAlign }).drawInside(group, getLabel(), getBounds());
 
                 return parseFloat(getText().getAttribute('y'));
             };
@@ -111,7 +114,7 @@ describe('Labeler', () => {
                 return y < 50 ? 1000 : 40;
             };
 
-            getLabeler({ overflow: 'ellipsis' }).draw(
+            getLabeler({ overflow: 'ellipsis' }).drawInside(
                 group,
                 getLabel({ formatted: 'A label that is much too long' }),
                 getBounds({ getWidthAt }),

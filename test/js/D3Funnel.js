@@ -248,7 +248,7 @@ describe('D3Funnel', () => {
                     { label: 'A', value: 1, labelFontSize: '30px' },
                     { label: 'B', value: 2 },
                 ], {
-                    label: { format: '{l}\n{v}', fontSize: '20px', lineHeight: 1 },
+                    label: { fontSize: '20px', lineHeight: 1, inside: { format: '{l}\n{v}' } },
                 });
 
                 const dys = getSvg().selectAll('tspan').nodes().map((node) => (
@@ -322,9 +322,9 @@ describe('D3Funnel', () => {
 
             it('should apply overrides to only the given block', () => {
                 getTwoBlockFunnel().drawLabel(1, {
-                    color: '#111',
                     fontSize: '20px',
                     fontFamily: 'serif',
+                    inside: { color: '#111' },
                 });
 
                 const [first, second] = getTexts();
@@ -332,6 +332,7 @@ describe('D3Funnel', () => {
                 assert.equal('#fff', first.attr('fill'));
                 assert.equal('14px', first.attr('font-size'));
                 assert.equal(null, first.attr('font-family'));
+                assert.equal('B: 2', second.text());
                 assert.equal('#111', second.attr('fill'));
                 assert.equal('20px', second.attr('font-size'));
                 assert.equal('serif', second.attr('font-family'));
@@ -348,7 +349,7 @@ describe('D3Funnel', () => {
 
             it('should space lines according to the overridden font size', () => {
                 getTwoBlockFunnel({
-                    label: { format: '{l}\n{v}', lineHeight: 1 },
+                    label: { lineHeight: 1, inside: { format: '{l}\n{v}' } },
                 }).drawLabel(0, { fontSize: '30px' });
 
                 const dys = getTexts()[0].selectAll('tspan').nodes().map((node) => (
@@ -442,7 +443,7 @@ describe('D3Funnel', () => {
 
     describe('defaults', () => {
         it('should affect all default options', () => {
-            D3Funnel.defaults.label.color = '#777';
+            D3Funnel.defaults.label.inside.color = '#777';
 
             getFunnel().draw(getBasicData());
 
@@ -658,7 +659,7 @@ describe('D3Funnel', () => {
                     { label: 'D', value: 1 },
                 ], {
                     chart: { width: 400, height: 200, direction: 'right' },
-                    label: { format: '{l}', overflow: 'ellipsis' },
+                    label: { inside: { format: '{l}', overflow: 'ellipsis' } },
                 });
 
                 const tspan = document.querySelector('#funnel tspan');
@@ -1564,24 +1565,6 @@ describe('D3Funnel', () => {
             });
         });
 
-        describe('label.enabled', () => {
-            it('should render block labels when set to true', () => {
-                getFunnel().draw(getBasicData(), {
-                    label: { enabled: true },
-                });
-
-                assert.equal(1, selectAll('#funnel text').size());
-            });
-
-            it('should not render block labels when set to false', () => {
-                getFunnel().draw(getBasicData(), {
-                    label: { enabled: false },
-                });
-
-                assert.equal(0, selectAll('#funnel text').size());
-            });
-        });
-
         describe('label.fontFamily', () => {
             it('should set the label\'s font size to the specified amount', () => {
                 getFunnel().draw(getBasicData(), {
@@ -1610,7 +1593,7 @@ describe('D3Funnel', () => {
             function getLineDys(label) {
                 getFunnel().draw(getBasicData(), {
                     chart: { height: 200 },
-                    label: { format: '{l}\n{v}', ...label },
+                    label: { ...label, inside: { format: '{l}\n{v}' } },
                 });
 
                 return selectAll('#funnel text tspan').nodes().map((node) => (
@@ -1640,11 +1623,31 @@ describe('D3Funnel', () => {
             });
         });
 
-        describe('label.color', () => {
+        describe('label.inside.enabled', () => {
+            it('should render block labels when set to true', () => {
+                getFunnel().draw(getBasicData(), {
+                    label: { inside: { enabled: true } },
+                });
+
+                assert.equal(1, selectAll('#funnel text').size());
+            });
+
+            it('should not render block labels when set to false', () => {
+                getFunnel().draw(getBasicData(), {
+                    label: { inside: { enabled: false } },
+                });
+
+                assert.equal(0, selectAll('#funnel text').size());
+            });
+        });
+
+        describe('label.inside.color', () => {
             it('should set the label\'s fill color to the specified color', () => {
                 getFunnel().draw(getBasicData(), {
                     label: {
-                        color: '#777',
+                        inside: {
+                            color: '#777',
+                        },
                     },
                 });
 
@@ -1652,11 +1655,13 @@ describe('D3Funnel', () => {
             });
         });
 
-        describe('label.format', () => {
+        describe('label.inside.format', () => {
             it('should parse a string template', () => {
                 getFunnel().draw(getBasicData(), {
                     label: {
-                        format: '{l} {v} {f}',
+                        inside: {
+                            format: '{l} {v} {f}',
+                        },
                     },
                 });
 
@@ -1666,7 +1671,9 @@ describe('D3Funnel', () => {
             it('should create split multiple lines into multiple tspans', () => {
                 getFunnel().draw(getBasicData(), {
                     label: {
-                        format: '{l}\n{v}',
+                        inside: {
+                            format: '{l}\n{v}',
+                        },
                     },
                 });
 
@@ -1682,9 +1689,11 @@ describe('D3Funnel', () => {
                         height: 200,
                     },
                     label: {
-                        format: '{l}\n{v}\n{f}',
                         fontSize: '20px',
                         lineHeight: 1,
+                        inside: {
+                            format: '{l}\n{v}\n{f}',
+                        },
                     },
                 });
 
@@ -1698,7 +1707,11 @@ describe('D3Funnel', () => {
             it('should pass values to a supplied function', () => {
                 getFunnel().draw(getBasicData(), {
                     label: {
-                        format: (label, value, formattedValue) => `${label}/${value}/${formattedValue}`,
+                        inside: {
+                            format: (label, value, formattedValue) => (
+                                `${label}/${value}/${formattedValue}`
+                            ),
+                        },
                     },
                 });
 
@@ -1706,7 +1719,7 @@ describe('D3Funnel', () => {
             });
         });
 
-        describe('label.verticalAlign', () => {
+        describe('label.inside.verticalAlign', () => {
             function getLabelYs(verticalAlign, format = '{l}') {
                 getFunnel().draw([
                     { label: 'A', value: 1 },
@@ -1714,10 +1727,12 @@ describe('D3Funnel', () => {
                 ], {
                     chart: { height: 200 },
                     label: {
-                        format,
-                        verticalAlign,
                         fontSize: '20px',
                         lineHeight: 1,
+                        inside: {
+                            format,
+                            verticalAlign,
+                        },
                     },
                 });
 
@@ -1751,7 +1766,7 @@ describe('D3Funnel', () => {
             });
         });
 
-        describe('label.padding', () => {
+        describe('label.inside.padding', () => {
             it('should set the space between a label and the edge of its block', () => {
                 getFunnel().draw([
                     { label: 'A', value: 1 },
@@ -1759,10 +1774,12 @@ describe('D3Funnel', () => {
                 ], {
                     chart: { height: 200 },
                     label: {
-                        verticalAlign: 'top',
                         fontSize: '20px',
                         lineHeight: 1,
-                        padding: 10,
+                        inside: {
+                            verticalAlign: 'top',
+                            padding: 10,
+                        },
                     },
                 });
 
@@ -1775,14 +1792,14 @@ describe('D3Funnel', () => {
             });
         });
 
-        describe('label.overflow', () => {
+        describe('label.inside.overflow', () => {
             const longLabel = 'A label that is much too long to fit within its block';
 
             function drawLabel(label, options = {}) {
                 getFunnel().draw([{ label, value: 1 }], {
                     chart: { width: 200, height: 100, neckRatio: 1 / 2 },
                     ...options,
-                    label: { format: '{l}', ...options.label },
+                    label: { inside: { format: '{l}', ...options.label?.inside } },
                 });
 
                 return selectAll('#funnel text tspan').nodes();
@@ -1795,7 +1812,7 @@ describe('D3Funnel', () => {
             });
 
             it('should truncate long labels with an ellipsis when set to \'ellipsis\'', () => {
-                const [tspan] = drawLabel(longLabel, { label: { overflow: 'ellipsis' } });
+                const [tspan] = drawLabel(longLabel, { label: { inside: { overflow: 'ellipsis' } } });
 
                 assert.notEqual(longLabel, tspan.textContent);
                 assert.isTrue(tspan.textContent.endsWith('\u2026'));
@@ -1803,7 +1820,7 @@ describe('D3Funnel', () => {
             });
 
             it('should fit truncated labels within the narrowest part of their line', () => {
-                const [tspan] = drawLabel(longLabel, { label: { overflow: 'ellipsis' } });
+                const [tspan] = drawLabel(longLabel, { label: { inside: { overflow: 'ellipsis' } } });
 
                 // The block narrows from 200px to 100px over 100px of height. The line is 19.6px
                 // tall (a 14px font at 1.4 line height) and spans y = 40.2 to 59.8, where the block
@@ -1812,14 +1829,14 @@ describe('D3Funnel', () => {
             });
 
             it('should not truncate labels that already fit', () => {
-                const [tspan] = drawLabel('Short', { label: { overflow: 'ellipsis' } });
+                const [tspan] = drawLabel('Short', { label: { inside: { overflow: 'ellipsis' } } });
 
                 assert.equal('Short', tspan.textContent);
             });
 
             it('should truncate each line of a label separately', () => {
                 const [first, second] = drawLabel(longLabel, {
-                    label: { overflow: 'ellipsis', format: '{l}\nShort' },
+                    label: { inside: { overflow: 'ellipsis', format: '{l}\nShort' } },
                 });
 
                 assert.isTrue(first.textContent.endsWith('\u2026'));
@@ -1829,7 +1846,7 @@ describe('D3Funnel', () => {
             it('should hide the label when not even the ellipsis fits', () => {
                 const [tspan] = drawLabel(longLabel, {
                     chart: { width: 10, height: 100 },
-                    label: { overflow: 'ellipsis' },
+                    label: { inside: { overflow: 'ellipsis' } },
                 });
 
                 assert.equal('', tspan.textContent);
@@ -2025,7 +2042,9 @@ describe('D3Funnel', () => {
             it('should describe blocks whose labels are hidden', () => {
                 getFunnel().draw([{ label: 'A', value: 1, hideLabel: true }], {
                     label: {
-                        enabled: false,
+                        inside: {
+                            enabled: false,
+                        },
                     },
                 });
 

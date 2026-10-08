@@ -9,7 +9,7 @@ class Labeler {
     }
 
     /**
-     * Draw a block's label into the block's group, replacing any label already drawn there.
+     * Draw a block's inside label into the block's group, replacing any label already drawn there.
      *
      * @param {Object} group  The block's <g> selection.
      * @param {Object} label  The block's `label` data.
@@ -18,24 +18,24 @@ class Labeler {
      *
      * @return {void}
      */
-    draw(group, label, bounds) {
-        const { options } = this;
+    drawInside(group, label, bounds) {
+        const { inside } = this.options;
 
         // Remove any existing label
         group.select('text').remove();
 
-        if (!options.enabled || !label.enabled) {
+        if (!inside.enabled || !label.enabled) {
             return;
         }
 
-        const lines = label.formatted.split('\n');
+        const lines = label.inside.formatted.split('\n');
 
         // Center the text horizontally
         const x = bounds.centerX;
 
         const text = group.append('text')
             .attr('x', x)
-            .attr('fill', label.color)
+            .attr('fill', label.inside.color)
             .attr('font-size', label.fontSize)
             .attr('font-family', label.fontFamily)
             .attr('text-anchor', 'middle')
@@ -48,7 +48,7 @@ class Labeler {
         // Fall back to the configured size if the chart is not attached to the document
         const fontSize = parseFloat(window.getComputedStyle(text.node()).fontSize) ||
             parseFloat(label.fontSize);
-        const lineHeight = fontSize * options.lineHeight;
+        const lineHeight = fontSize * this.options.lineHeight;
 
         // Position the text at the vertical center of all its lines
         const y = this.getTextY(bounds, lines.length, lineHeight);
@@ -63,14 +63,14 @@ class Labeler {
                 .attr('dy', i === 0 ? firstLineY - y : lineHeight)
                 .text(line);
 
-            if (options.overflow === 'ellipsis') {
+            if (inside.overflow === 'ellipsis') {
                 const lineY = firstLineY + (lineHeight * i);
 
                 // The block is narrowest at either the top or bottom of the line
                 const maxWidth = Math.min(
                     bounds.getWidthAt(lineY - (lineHeight / 2)),
                     bounds.getWidthAt(lineY + (lineHeight / 2)),
-                ) - (2 * options.padding);
+                ) - (2 * inside.padding);
 
                 this.truncateText(tspan.node(), maxWidth);
             }
@@ -78,8 +78,8 @@ class Labeler {
     }
 
     /**
-     * Returns the y position of the vertical center of a label's text, according to the
-     * `label.verticalAlign` setting.
+     * Returns the y position of the vertical center of an inside label's text, according to the
+     * `label.inside.verticalAlign` option.
      *
      * @param {Object} bounds
      * @param {Number} lineCount
@@ -88,7 +88,7 @@ class Labeler {
      * @return {Number}
      */
     getTextY({ top, bottom }, lineCount, lineHeight) {
-        const { padding, verticalAlign } = this.options;
+        const { padding, verticalAlign } = this.options.inside;
         const offset = padding + ((lineHeight * lineCount) / 2);
 
         if (verticalAlign === 'top') {
