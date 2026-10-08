@@ -159,8 +159,13 @@ class D3Funnel {
         this.width = width;
         this.height = height;
 
-        // Lay the funnel out in flow space, then project it onto the screen
-        this.projection = new Projection(width, height, this.options.chart.direction);
+        // Lay the funnel out in flow space, then project it onto its region of the screen
+        this.projection = new Projection({
+            x: 0,
+            y: 0,
+            width,
+            height,
+        }, this.options.chart.direction);
         this.length = this.projection.length;
         this.breadth = this.projection.breadth;
         this.neckBreadth = this.breadth * this.options.chart.neckRatio;

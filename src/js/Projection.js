@@ -7,13 +7,18 @@
  */
 class Projection {
     /**
-     * @param {Number} width     The width of the chart on screen.
-     * @param {Number} height    The height of the chart on screen.
+     * @param {Object} region    The part of the chart that the funnel occupies on screen, with
+     *                           `x`, `y`, `width`, and `height`.
      * @param {string} direction The direction the funnel flows: `down`, `right`, `up`, or `left`.
      *
      * @return {void}
      */
-    constructor(width, height, direction = 'down') {
+    constructor({
+        x = 0,
+        y = 0,
+        width,
+        height,
+    }, direction = 'down') {
         if (!['down', 'right', 'up', 'left'].includes(direction)) {
             throw new Error(`Unknown chart direction: ${direction}.`);
         }
@@ -25,6 +30,10 @@ class Projection {
 
         this.length = this.isHorizontal ? width : height;
         this.breadth = this.isHorizontal ? height : width;
+
+        // The screen positions where the flow and cross axes of the funnel's region begin
+        this.flowOrigin = this.isHorizontal ? x : y;
+        this.crossOrigin = this.isHorizontal ? y : x;
 
         // Curved edges bulge toward the bottom of the screen, as if the funnel is seen from
         // slightly above, so a funnel flowing up bulges toward its start. Horizontal funnels have
@@ -56,28 +65,52 @@ class Projection {
     }
 
     /**
-     * Returns the screen position along the flow axis of the given flow position. Mirroring is its
-     * own inverse, so this also maps a screen position back to a flow position.
+     * Returns the screen position along the flow axis of the given flow position.
      *
      * @param {Number} flow
      *
      * @return {Number}
      */
     projectFlow(flow) {
-        return this.isMirrored ? this.length - flow : flow;
+        return this.flowOrigin + (this.isMirrored ? this.length - flow : flow);
+    }
+
+    /**
+     * Returns the flow position of the given screen position along the flow axis.
+     *
+     * @param {Number} position
+     *
+     * @return {Number}
+     */
+    unprojectFlow(position) {
+        const offset = position - this.flowOrigin;
+
+        return this.isMirrored ? this.length - offset : offset;
     }
 
     /**
      * Returns the screen position along the cross axis of the given cross position. Horizontal
      * funnels put the minimum cross position at the bottom, so that bar overlays rise like columns.
-     * This is also its own inverse.
      *
      * @param {Number} cross
      *
      * @return {Number}
      */
     projectCross(cross) {
-        return this.isHorizontal ? this.breadth - cross : cross;
+        return this.crossOrigin + (this.isHorizontal ? this.breadth - cross : cross);
+    }
+
+    /**
+     * Returns the cross position of the given screen position along the cross axis.
+     *
+     * @param {Number} position
+     *
+     * @return {Number}
+     */
+    unprojectCross(position) {
+        const offset = position - this.crossOrigin;
+
+        return this.isHorizontal ? this.breadth - offset : offset;
     }
 
     /**
@@ -124,7 +157,7 @@ class Projection {
                 centerX: this.projectCross(crossCenter),
                 top,
                 bottom,
-                getWidthAt: (y) => getBreadthAt(this.projectFlow(y)),
+                getWidthAt: (y) => getBreadthAt(this.unprojectFlow(y)),
             };
         }
 
@@ -137,7 +170,7 @@ class Projection {
             top: this.projectCross(crossCenter + halfBreadth),
             bottom: this.projectCross(crossCenter - halfBreadth),
             getWidthAt: (y) => {
-                const range = getFlowRangeAt(this.projectCross(y));
+                const range = getFlowRangeAt(this.unprojectCross(y));
 
                 if (range === null) {
                     return 0;

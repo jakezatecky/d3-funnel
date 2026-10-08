@@ -3,8 +3,13 @@ import { assert } from 'chai';
 import Projection from '#js/Projection.js';
 
 describe('Projection', () => {
-    function getProjection(direction) {
-        return new Projection(300, 400, direction);
+    function getProjection(direction, origin = {}) {
+        return new Projection({ width: 300, height: 400, ...origin }, direction);
+    }
+
+    // A funnel whose region starts 30 pixels from the left and 50 from the top of the chart
+    function getOffsetProjection(direction) {
+        return getProjection(direction, { x: 30, y: 50 });
     }
 
     describe('constructor', () => {
@@ -52,6 +57,24 @@ describe('Projection', () => {
         it('should also mirror the flow axis when flowing left', () => {
             assert.deepEqual({ x: 280, y: 390 }, getProjection('left').projectPoint(10, 20));
         });
+
+        it('should offset each point by the origin of the funnel\'s region', () => {
+            assert.deepEqual({ x: 40, y: 70 }, getOffsetProjection('down').projectPoint(10, 20));
+            assert.deepEqual({ x: 40, y: 430 }, getOffsetProjection('up').projectPoint(10, 20));
+            assert.deepEqual({ x: 50, y: 440 }, getOffsetProjection('right').projectPoint(10, 20));
+            assert.deepEqual({ x: 310, y: 440 }, getOffsetProjection('left').projectPoint(10, 20));
+        });
+    });
+
+    describe('unprojectFlow and unprojectCross', () => {
+        it('should map screen positions back to the flow and cross positions they came from', () => {
+            ['down', 'right', 'up', 'left'].forEach((direction) => {
+                const projection = getOffsetProjection(direction);
+
+                assert.equal(20, projection.unprojectFlow(projection.projectFlow(20)));
+                assert.equal(10, projection.unprojectCross(projection.projectCross(10)));
+            });
+        });
     });
 
     describe('projectPath', () => {
@@ -71,8 +94,8 @@ describe('Projection', () => {
     });
 
     describe('projectBounds', () => {
-        function getBounds(direction, flowBounds = {}) {
-            return getProjection(direction).projectBounds({
+        function getBounds(direction, flowBounds = {}, origin = {}) {
+            return getProjection(direction, origin).projectBounds({
                 crossCenter: 150,
                 start: 10,
                 end: 90,
@@ -129,6 +152,40 @@ describe('Projection', () => {
             // middle and ends 40 after it
             assert.equal(60, getWidthAt(100));
             assert.equal(0, getWidthAt(50));
+        });
+
+        it('should offset the bounds by the origin of the funnel\'s region', () => {
+            const {
+                centerX,
+                top,
+                bottom,
+                getWidthAt,
+            } = getBounds('up', {
+                getBreadthAt: (flow) => 300 - flow,
+            }, { x: 30, y: 50 });
+
+            assert.equal(180, centerX);
+            assert.equal(360, top);
+            assert.equal(440, bottom);
+            assert.equal(250, getWidthAt(400));
+        });
+
+        it('should offset the bounds of a horizontal funnel by the origin of its region', () => {
+            const {
+                centerX,
+                top,
+                bottom,
+                getWidthAt,
+            } = getBounds('right', {
+                crossCenter: 200,
+                getBreadthAt: (flow) => (flow === 50 ? 120 : 0),
+                getFlowRangeAt: (cross) => (cross === 300 ? { start: 20, end: 90 } : null),
+            }, { x: 30, y: 50 });
+
+            assert.equal(80, centerX);
+            assert.equal(190, top);
+            assert.equal(310, bottom);
+            assert.equal(60, getWidthAt(150));
         });
     });
 });
