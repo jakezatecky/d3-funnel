@@ -85,7 +85,7 @@
     "sass-loader": "^17.0.0",
     "sinon": "^22.0.0",
     "stylelint": "^17.9.1",
-    "stylelint-config-takiyon": "^7.0.0",
+    "stylelint-config-takiyon": "^8.0.0",
     "terser-webpack-plugin": "^5.6.1",
     "util": "^0.12.4",
     "webpack": "^5.3.2",
