@@ -124,15 +124,53 @@ const settings = {
             },
         },
     },
+    smallBlocks: {
+        // Let small blocks shrink close to their true size, which crowds their outside labels
+        block: {
+            minLength: 10,
+        },
+        // Disable the inside labels for these small blocks, due to overlap
+        label: {
+            inside: {
+                enabled: false,
+            },
+        },
+    },
 };
 
 const checkboxes = [...document.querySelectorAll('input')];
 const horizontal = document.querySelector('[value="horizontal"]');
 const reverse = document.querySelector('[value="reverse"]');
 const outsideLabels = document.querySelector('[value="outsideLabels"]');
+const smallBlocks = document.querySelector('[value="smallBlocks"]');
 const blockLevelColors = document.querySelector('[value="blockLevelColors"]');
 const click = document.querySelector('[value="click"]');
 const funnel = document.querySelector('#funnel');
+
+const hiringData = {
+    blocks: [
+        { label: 'Applicants', value: 12000 },
+        { label: 'Pre-screened', value: 4000 },
+        { label: 'Interviewed', value: 2500 },
+        { label: 'Hired', value: 1500 },
+    ],
+    smallBlocks: [
+        { label: 'Onboarded', value: 300 },
+        { label: 'Promoted', value: 100 },
+    ],
+};
+const colorData = {
+    blocks: [
+        { label: 'Teal', value: 12000, fillColor: '#008080' },
+        { label: 'Byzantium', value: 4000, fillColor: '#702963' },
+        { label: 'Persimmon', value: 2500, fillColor: '#ff634d' },
+        { label: 'Azure', value: 1500, fillColor: '#007fff' },
+    ],
+    smallBlocks: [
+        { label: 'Sienna', value: 300, fillColor: '#a0522d' },
+        { label: 'Indigo', value: 100, fillColor: '#4b0082' },
+    ],
+};
 
 function onChange() {
     // Combine the two direction checkboxes into one of the four directions
@@ -142,26 +180,19 @@ function onChange() {
         direction = horizontal.checked ? 'left' : 'up';
     }
 
-    const data = !blockLevelColors.checked ?
-        [
-            { label: 'Applicants', value: 12000 },
-            { label: 'Pre-screened', value: 4000 },
-            { label: 'Interviewed', value: 2500 },
-            { label: 'Hired', value: 1500 },
-        ] :
-        [
-            { label: 'Teal', value: 12000, fillColor: '#008080' },
-            { label: 'Byzantium', value: 4000, fillColor: '#702963' },
-            { label: 'Persimmon', value: 2500, fillColor: '#ff634d' },
-            { label: 'Azure', value: 1500, fillColor: '#007fff' },
-        ];
+    const dataSet = !blockLevelColors.checked ? hiringData : colorData;
+
+    // The small blocks are too small to fit their labels
+    const data = smallBlocks.checked ?
+        [...dataSet.blocks, ...dataSet.smallBlocks] :
+        dataSet.blocks;
 
     let options = {
         chart: {
             direction,
         },
         block: {
-            minLength: 40,
+            minLength: 30,
         },
         label: {
             inside: {
