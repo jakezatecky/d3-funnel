@@ -981,6 +981,32 @@ class D3Funnel {
         }
 
         this.drawLabel(index);
+
+        if (isAnimated) {
+            this.fadeInOutsideLabel(index);
+        }
+    }
+
+    /**
+     * Fade in the outside label of a growing block over the second half of its animation. The
+     * block grows at a steady pace, so it reaches the middle of its outer edge, where the connector
+     * starts, at the halfway point. The connector then never points at empty space, and the label
+     * is fully shown as the block finishes.
+     *
+     * @param {int} index
+     *
+     * @return {void}
+     */
+    fadeInOutsideLabel(index) {
+        const { duration } = this.options.chart.animation;
+
+        this.blockGroups[index].select('[data-label-type="outside"]')
+            .attr('opacity', 0)
+            .transition()
+            .delay(duration / 2)
+            .duration(duration / 2)
+            .ease(easeLinear)
+            .attr('opacity', 1);
     }
 
     /**

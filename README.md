@@ -153,6 +153,8 @@ Below a horizontal funnel, labels too wide to fit side by side are truncated wit
 Neighboring labels are kept at least `label.outside.spacing` pixels apart.
 By default, that is 4 pixels beside a vertical funnel and one font size below a horizontal one, so that labels side by side do not read as a single phrase.
 
+When `chart.animation.duration` is set, each outside label fades in as its block grows past the start of the label's connector, and is fully shown once the block finishes.
+
 Inside and outside labels can be shown together, such as values within the blocks and names beside them:
 
 ``` javascript

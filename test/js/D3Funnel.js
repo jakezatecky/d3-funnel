@@ -2075,6 +2075,59 @@ describe('D3Funnel', () => {
                 });
             });
 
+            describe('when animated', () => {
+                function drawAnimated() {
+                    drawOutside({}, { chart: { animation: { duration: 40 } } });
+                }
+
+                function getOpacity() {
+                    return getOutsides()[0].getAttribute('opacity');
+                }
+
+                function wait(milliseconds) {
+                    return new Promise((resolve) => {
+                        setTimeout(resolve, milliseconds);
+                    });
+                }
+
+                it('should hide the outside label as its block starts growing', () => {
+                    drawAnimated();
+
+                    assert.equal(1, getOutsides().length);
+                    assert.equal('0', getOpacity());
+                });
+
+                it('should fully show the outside label once its block has grown', async () => {
+                    drawAnimated();
+
+                    await wait(200);
+
+                    assert.equal('1', getOpacity());
+                });
+
+                it('should not fade in outside labels when the chart is not animated', () => {
+                    drawOutside();
+
+                    assert.isNull(getOpacity());
+                });
+
+                it('should show a label redrawn during the animation at once', () => {
+                    const funnel = getFunnel();
+
+                    funnel.draw(getBasicData(), {
+                        chart: {
+                            width: 350,
+                            height: 400,
+                            animation: { duration: 40 },
+                        },
+                        label: { outside: { enabled: true } },
+                    });
+                    funnel.drawLabel(0, { fontSize: '20px' });
+
+                    assert.isNull(getOpacity());
+                });
+            });
+
             describe('label.outside.connector', () => {
                 it('should connect each label to the middle of its block\'s outer edge', () => {
                     drawOutside({ size: 100 });
