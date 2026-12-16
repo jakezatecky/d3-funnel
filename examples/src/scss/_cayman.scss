@@ -80,6 +80,13 @@ a {
     background-color 0.2s,
     border-color 0.2s;
 
+  &:hover {
+    color: rgba(255, 255, 255, 0.8);
+    text-decoration: none;
+    background-color: rgba(255, 255, 255, 0.2);
+    border-color: rgba(255, 255, 255, 0.3);
+  }
+
   @include large {
     padding: 0.75rem 1rem;
 
@@ -107,13 +114,6 @@ a {
       margin-top: 1rem;
       margin-left: 0;
     }
-  }
-
-  &:hover {
-    color: rgba(255, 255, 255, 0.8);
-    text-decoration: none;
-    background-color: rgba(255, 255, 255, 0.2);
-    border-color: rgba(255, 255, 255, 0.3);
   }
 }
 
@@ -172,24 +172,7 @@ a {
 }
 
 .main-content {
-  word-wrap: break-word;
-
-  @include large {
-    max-width: 64rem;
-    padding: 2rem 6rem;
-    margin: 0 auto;
-    font-size: 1.1rem;
-  }
-
-  @include medium {
-    padding: 2rem 4rem;
-    font-size: 1.1rem;
-  }
-
-  @include small {
-    padding: 2rem 1rem;
-    font-size: 1rem;
-  }
+  overflow-wrap: break-word;
 
   :first-child {
     margin-top: 0;
@@ -230,7 +213,7 @@ a {
     margin-bottom: 1rem;
     font: 1rem $font-family-code;
     color: $code-text-color;
-    word-wrap: normal;
+    overflow-wrap: normal;
     background-color: $code-bg-color;
     border: solid 1px $border-color;
     border-radius: 0.3rem;
@@ -266,15 +249,14 @@ a {
     -webkit-overflow-scrolling: touch;
   }
 
-  pre code,
-  pre tt {
+  pre code {
     display: inline;
     max-width: initial;
     padding: 0;
     margin: 0;
     overflow: initial;
     line-height: inherit;
-    word-wrap: normal;
+    overflow-wrap: normal;
     background-color: transparent;
     border: 0;
 
@@ -343,6 +325,23 @@ a {
     margin: 1rem 0;
     background-color: $hr-border-color;
     border: 0;
+  }
+
+  @include large {
+    max-width: 64rem;
+    padding: 2rem 6rem;
+    margin: 0 auto;
+    font-size: 1.1rem;
+  }
+
+  @include medium {
+    padding: 2rem 4rem;
+    font-size: 1.1rem;
+  }
+
+  @include small {
+    padding: 2rem 1rem;
+    font-size: 1rem;
   }
 }
 
