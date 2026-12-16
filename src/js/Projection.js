@@ -25,7 +25,7 @@ class Projection {
 
         // Funnels flowing right or left run along the width of the chart, and those flowing up or
         // left run against the screen's axes
-        this.isHorizontal = direction === 'right' || direction === 'left';
+        this.isHorizontal = Projection.isHorizontalDirection(direction);
         this.isMirrored = direction === 'up' || direction === 'left';
 
         this.length = this.isHorizontal ? width : height;
@@ -40,6 +40,17 @@ class Projection {
         // no bottom to bulge toward, so they bulge toward their end, like funnels flowing down. In
         // flow space, 1 bulges toward the end of the funnel and -1 toward its start
         this.curveDirection = direction === 'up' ? -1 : 1;
+    }
+
+    /**
+     * Returns whether a funnel flowing in the given direction runs along the width of the screen.
+     *
+     * @param {string} direction
+     *
+     * @return {boolean}
+     */
+    static isHorizontalDirection(direction) {
+        return direction === 'right' || direction === 'left';
     }
 
     /**

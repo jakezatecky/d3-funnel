@@ -61,6 +61,19 @@ class D3Funnel {
                 overflow: 'visible',
                 padding: 5,
             },
+            outside: {
+                enabled: false,
+                color: null,
+                format: '{l}: {f}',
+                gap: 20,
+                padding: 5,
+                size: null,
+                connector: {
+                    enabled: true,
+                    color: null,
+                    width: 1,
+                },
+            },
         },
         tooltip: {
             enabled: false,
@@ -161,17 +174,6 @@ class D3Funnel {
         this.width = width;
         this.height = height;
 
-        // Lay the funnel out in flow space, then project it onto its region of the screen
-        this.projection = new Projection({
-            x: 0,
-            y: 0,
-            width,
-            height,
-        }, this.options.chart.direction);
-        this.length = this.projection.length;
-        this.breadth = this.projection.breadth;
-        this.neckBreadth = this.breadth * this.options.chart.neckRatio;
-
         this.id = `d3-funnel-${nanoid()}`;
 
         // Set color scales
@@ -180,6 +182,67 @@ class D3Funnel {
         this.colorizer.setColors(this.options.block.fill.colors);
 
         this.blocks = this.standardizeData(data);
+        this.labeler = new Labeler(this.options.label);
+
+        // Lay the funnel out in flow space, then project it onto its region of the screen, which
+        // leaves room for any outside labels
+        this.funnelRegion = this.getFunnelRegion();
+        this.projection = new Projection(this.funnelRegion, this.options.chart.direction);
+        this.length = this.projection.length;
+        this.breadth = this.projection.breadth;
+        this.neckBreadth = this.breadth * this.options.chart.neckRatio;
+    }
+
+    /**
+     * Returns the part of the chart that the funnel occupies. Outside labels sit beside vertical
+     * funnels, on the right, and below horizontal funnels.
+     *
+     * @return {{x: Number, y: Number, width: Number, height: Number}}
+     */
+    getFunnelRegion() {
+        const { width, height } = this;
+        const isHorizontal = Projection.isHorizontalDirection(this.options.chart.direction);
+        const labelSize = this.getOutsideLabelSize(isHorizontal ? height : width, isHorizontal);
+
+        return {
+            x: 0,
+            y: 0,
+            width: isHorizontal ? width : width - labelSize,
+            height: isHorizontal ? height - labelSize : height,
+        };
+    }
+
+    /**
+     * Returns the size of the space beside or below the funnel that its outside labels occupy,
+     * including the gap between them and the funnel.
+     *
+     * @param {Number}  chartSize    The width of the chart, or its height when horizontal.
+     * @param {boolean} isHorizontal
+     *
+     * @return {Number}
+     */
+    getOutsideLabelSize(chartSize, isHorizontal) {
+        const { outside } = this.options.label;
+
+        if (!outside.enabled) {
+            return 0;
+        }
+
+        if (outside.size !== null) {
+            return /%$/.test(String(outside.size)) ?
+                (parseFloat(outside.size) / 100) * chartSize :
+                outside.size;
+        }
+
+        // Make room for the widest label beside the funnel, or the tallest label below it, as long
+        // as the labels take up no more than a third of the chart. Longer labels are truncated
+        const measured = this.labeler.measureOutside(
+            select(this.container),
+            this.blocks.map((block) => block.label),
+        );
+        const labelSize = isHorizontal ? measured.height : measured.width;
+
+        return Math.min(outside.gap + labelSize, chartSize / 3);
     }
 
     /**
@@ -335,6 +398,11 @@ class D3Funnel {
                         formatted: LabelFormatter.format(block, label.inside.format),
                         color: this.colorizer.getLabelColor(block.labelColor),
                     },
+                    outside: {
+                        formatted: LabelFormatter.format(block, label.outside.format),
+                        // Outside labels sit on the page, so they match its text by default
+                        color: label.outside.color ?? 'currentColor',
+                    },
                 },
                 tooltip: {
                     formatted: LabelFormatter.format(block, tooltip.format),
@@ -372,7 +440,6 @@ class D3Funnel {
         // A fresh tooltip for each drawing, as the previous one is removed along with the rest of
         // the chart
         this.tooltip = new Tooltip(this.container, this.options.tooltip);
-        this.labeler = new Labeler(this.options.label);
 
         // Define color gradients
         if (block.fill.type === 'gradient') {
@@ -1113,8 +1180,8 @@ class D3Funnel {
      * labels.
      *
      * @param {int}    index
-     * @param {Object} overrides Any of `fontSize`, `fontFamily`, and `inside.color`, in the shape
-     *                           of the block's `label` data.
+     * @param {Object} overrides Any of `fontSize`, `fontFamily`, `inside.color`, and
+     *                           `outside.color`, in the shape of the block's `label` data.
      *
      * @return {void}
      */
@@ -1127,11 +1194,61 @@ class D3Funnel {
             return;
         }
 
-        this.labeler.drawInside(
-            group,
-            Utils.extend(this.blocks[index].label, overrides),
-            this.getBlockBounds(index),
+        const label = Utils.extend(this.blocks[index].label, overrides);
+
+        this.labeler.drawInside(group, label, this.getBlockBounds(index));
+        this.labeler.drawOutside(group, label, this.getOutsideLabelPosition(index));
+    }
+
+    /**
+     * Returns where to draw the outside label of the given block, in screen space. The label lines
+     * up with the middle of the block's outer edge, which its connector starts from.
+     *
+     * @param {int} index
+     *
+     * @return {{side: string, edge: Object, x: Number, y: Number, maxWidth: Number|null}}
+     */
+    getOutsideLabelPosition(index) {
+        const { crossCenter, start, end } = this.blockShapes[index];
+        const { gap } = this.options.label.outside;
+        const {
+            x,
+            y,
+            width,
+            height,
+        } = this.funnelRegion;
+        const { isHorizontal } = this.projection;
+
+        // Curved edges do not bulge at the sides of the block, so the middle of its outer edge is
+        // halfway along its flow. The outer edge is on the right of a vertical funnel, at the end
+        // of the cross axis, and at the bottom of a horizontal funnel, at the start of the cross
+        // axis
+        const flow = (start.flow + end.flow) / 2;
+        const halfBreadth = this.getBlockBreadthAt(index, flow) / 2;
+        const edge = this.projection.projectPoint(
+            isHorizontal ? crossCenter - halfBreadth : crossCenter + halfBreadth,
+            flow,
         );
+
+        if (isHorizontal) {
+            return {
+                side: 'bottom',
+                edge,
+                x: edge.x,
+                y: y + height + gap,
+                maxWidth: null,
+            };
+        }
+
+        const labelX = x + width + gap;
+
+        return {
+            side: 'right',
+            edge,
+            x: labelX,
+            y: edge.y,
+            maxWidth: this.width - labelX,
+        };
     }
 
     /**

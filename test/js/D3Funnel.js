@@ -217,6 +217,49 @@ describe('D3Funnel', () => {
                 assert.equal('#444', select(texts[3]).attr('fill'));
             });
 
+            it('should apply label colors assigned to a data element to only the inside label', () => {
+                getFunnel().draw([{ label: 'A', value: 1, labelColor: '#111' }], {
+                    label: { outside: { enabled: true } },
+                });
+
+                assert.equal('#111', select('#funnel [data-label-type="inside"]').attr('fill'));
+                assert.equal('currentColor', select('#funnel [data-label-type="outside"] text').attr('fill'));
+            });
+
+            it('should apply label fonts assigned to a data element to both labels', () => {
+                getFunnel().draw([
+                    {
+                        label: 'A',
+                        value: 1,
+                        labelFontSize: '10px',
+                        labelFontFamily: 'serif',
+                    },
+                ], {
+                    label: { outside: { enabled: true } },
+                });
+
+                const texts = selectAll('#funnel text').nodes().map((node) => select(node));
+
+                assert.equal(2, texts.length);
+                texts.forEach((text) => {
+                    assert.equal('10px', text.attr('font-size'));
+                    assert.equal('serif', text.attr('font-family'));
+                });
+            });
+
+            it('should hide both labels of any row specified', () => {
+                getFunnel().draw([
+                    { label: 'A', value: 1, hideLabel: true },
+                    { label: 'B', value: 2 },
+                ], {
+                    label: { outside: { enabled: true } },
+                });
+
+                assert.deepEqual(['B: 2', 'B: 2'], selectAll('#funnel text').nodes().map((node) => (
+                    node.textContent
+                )));
+            });
+
             it('should use label font sizes assigned to a data element', () => {
                 getFunnel().draw([
                     { label: 'A', value: 1, labelFontSize: '10px' },
@@ -336,6 +379,19 @@ describe('D3Funnel', () => {
                 assert.equal('#111', second.attr('fill'));
                 assert.equal('20px', second.attr('font-size'));
                 assert.equal('serif', second.attr('font-family'));
+            });
+
+            it('should redraw the outside label with its own color override', () => {
+                const funnel = getTwoBlockFunnel({ label: { outside: { enabled: true } } });
+
+                funnel.drawLabel(1, { outside: { color: '#222' } });
+
+                const outsides = getSvg().selectAll('[data-label-type="outside"] text').nodes();
+
+                assert.equal(2, outsides.length);
+                assert.equal('currentColor', select(outsides[0]).attr('fill'));
+                assert.equal('#222', select(outsides[1]).attr('fill'));
+                assert.equal('B: 2', select(outsides[1]).text());
             });
 
             it('should restore the original label when called without overrides', () => {
@@ -1850,6 +1906,207 @@ describe('D3Funnel', () => {
                 });
 
                 assert.equal('', tspan.textContent);
+            });
+        });
+
+        describe('label.outside', () => {
+            // The chart defaults to the size of its container, so fix it to the library defaults
+            function drawOutside(outside = {}, options = {}, data = getBasicData()) {
+                getFunnel().draw(data, {
+                    ...options,
+                    chart: { width: 350, height: 400, ...options.chart },
+                    label: {
+                        ...options.label,
+                        outside: { enabled: true, ...outside },
+                    },
+                });
+            }
+
+            function getOutsides() {
+                return document.querySelectorAll('#funnel [data-label-type="outside"]');
+            }
+
+            function getOutsideText() {
+                return document.querySelector('#funnel [data-label-type="outside"] text');
+            }
+
+            function getConnector() {
+                const line = document.querySelector('#funnel [data-label-type="outside"] line');
+
+                return ['x1', 'y1', 'x2', 'y2'].map((attr) => parseFloat(line.getAttribute(attr)));
+            }
+
+            function getBlockBox() {
+                return document.querySelector('#funnel path').getBBox();
+            }
+
+            describe('label.outside.enabled', () => {
+                it('should not draw outside labels or make room for them by default', () => {
+                    getFunnel().draw(getBasicData(), { chart: { width: 350, height: 400 } });
+
+                    assert.equal(0, getOutsides().length);
+                    assert.equal(350, getBlockBox().width);
+                });
+
+                it('should draw an outside label for each block', () => {
+                    drawOutside({}, {}, [
+                        { label: 'A', value: 1 },
+                        { label: 'B', value: 2 },
+                    ]);
+
+                    assert.deepEqual(['A: 1', 'B: 2'], [...getOutsides()].map((node) => node.textContent));
+                });
+
+                it('should keep drawing inside labels', () => {
+                    drawOutside();
+
+                    assert.equal('Node: 1,000', select('#funnel [data-label-type="inside"]').text());
+                });
+
+                it('should make room beside a vertical funnel for the gap and the widest label', () => {
+                    drawOutside();
+
+                    const labelWidth = getOutsideText().getComputedTextLength();
+
+                    assert.closeTo(getBlockBox().width, 350 - 20 - labelWidth, 0.01);
+                    assert.closeTo(parseFloat(getOutsideText().getAttribute('x')), 350 - labelWidth, 0.01);
+                });
+
+                it('should make room below a horizontal funnel for the gap and the tallest label', () => {
+                    drawOutside({ format: '{l}\n{v}' }, {
+                        chart: { width: 400, height: 200, direction: 'right' },
+                        label: { fontSize: '20px', lineHeight: 1 },
+                    });
+
+                    // The 20px gap and two 20px lines
+                    assert.closeTo(getBlockBox().height, 140, 0.01);
+                });
+
+                it('should take up no more than a third of the chart, truncating longer labels', () => {
+                    drawOutside({
+                        format: 'A label that is much too long to fit beside the funnel at all',
+                    });
+
+                    const text = getOutsideText();
+
+                    assert.closeTo(getBlockBox().width, (350 * 2) / 3, 0.01);
+                    assert.isTrue(text.textContent.endsWith('…'));
+                    assert.isAtMost(text.getComputedTextLength(), (350 / 3) - 20);
+                });
+            });
+
+            describe('label.outside.size', () => {
+                it('should make the given pixel room for outside labels', () => {
+                    drawOutside({ size: 100 });
+
+                    assert.equal(250, getBlockBox().width);
+                });
+
+                it('should make room for outside labels as a percentage of the chart', () => {
+                    drawOutside({ size: '40%' });
+
+                    assert.closeTo(getBlockBox().width, 210, 0.01);
+                });
+
+                it('should measure percentages against the height of a horizontal chart', () => {
+                    drawOutside({ size: '25%' }, {
+                        chart: { width: 400, height: 200, direction: 'right' },
+                    });
+
+                    assert.closeTo(getBlockBox().height, 150, 0.01);
+                });
+            });
+
+            describe('label.outside.gap', () => {
+                it('should set the space between the funnel and its outside labels', () => {
+                    drawOutside({ size: 100, gap: 30 });
+
+                    assert.equal('280', getOutsideText().getAttribute('x'));
+                });
+
+                it('should place the labels of a horizontal funnel the gap below it', () => {
+                    drawOutside({ size: 50, gap: 30 }, {
+                        chart: { width: 400, height: 200, direction: 'right' },
+                        label: { fontSize: '20px', lineHeight: 1 },
+                    });
+
+                    // The funnel ends at y = 150, and the label hangs from y = 180
+                    assert.equal('190', getOutsideText().getAttribute('y'));
+                });
+            });
+
+            describe('label.outside.padding', () => {
+                it('should set the space between a connector and its label', () => {
+                    drawOutside({ size: 100, padding: 10 });
+
+                    assert.equal(260, getConnector()[2]);
+                });
+            });
+
+            describe('label.outside.color', () => {
+                it('should match the text color of the page by default', () => {
+                    drawOutside();
+
+                    assert.equal('currentColor', getOutsideText().getAttribute('fill'));
+                });
+
+                it('should set the outside label\'s fill color to the specified color', () => {
+                    drawOutside({ color: '#333' });
+
+                    assert.equal('#333', getOutsideText().getAttribute('fill'));
+                });
+            });
+
+            describe('label.outside.format', () => {
+                it('should format the outside label separately from the inside label', () => {
+                    drawOutside({ format: '{l}' }, { label: { inside: { format: '{f}' } } });
+
+                    assert.equal('Node', getOutsideText().textContent);
+                    assert.equal('1,000', select('#funnel [data-label-type="inside"]').text());
+                });
+            });
+
+            describe('label.outside.connector', () => {
+                it('should connect each label to the middle of its block\'s outer edge', () => {
+                    drawOutside({ size: 100 });
+
+                    // The 250px block narrows to a third of its breadth, so it is two thirds as
+                    // broad halfway down, where its right edge is 5/6 of the way across
+                    const [x1, y1, x2, y2] = getConnector();
+
+                    assert.closeTo(x1, (250 * 5) / 6, 0.01);
+                    assert.equal(200, y1);
+                    assert.equal(265, x2);
+                    assert.equal(200, y2);
+                });
+
+                it('should connect each label to the bottom edge of a horizontal block', () => {
+                    drawOutside({ size: 50 }, {
+                        chart: { width: 400, height: 200, direction: 'right' },
+                    });
+
+                    // The 150px block is two thirds as broad halfway along, so its bottom edge is
+                    // 5/6 of the way down. The connector stops 5px short of the label 20px below
+                    // the funnel
+                    const [x1, y1, x2, y2] = getConnector();
+
+                    assert.equal(200, x1);
+                    assert.closeTo(y1, (150 * 5) / 6, 0.01);
+                    assert.equal(200, x2);
+                    assert.equal(165, y2);
+                });
+
+                it('should not draw connectors when disabled', () => {
+                    drawOutside({ connector: { enabled: false } });
+
+                    assert.isNull(document.querySelector('#funnel [data-label-type="outside"] line'));
+                });
+
+                it('should not add the connector to the block\'s paths', () => {
+                    drawOutside();
+
+                    assert.equal(1, document.querySelectorAll('#funnel path').length);
+                });
             });
         });
 

@@ -67,47 +67,56 @@ Without a bundler, load D3 and then the browser bundle, which provides the globa
 Some options refer to the funnel's main axis, the direction the funnel flows from its first block to its last.
 A block's _length_ is its size along the main axis, and its _breadth_ is its size across it.
 
-| Option                         | Description                                                              | Type     | Default               |
-| ------------------------------ | ------------------------------------------------------------------------ | -------- | --------------------- |
-| `chart.width`                  | The width of the chart in pixels or a percentage.                        | mixed    | Container's width     |
-| `chart.height`                 | The height of the chart in pixels or a percentage.                       | mixed    | Container's height    |
-| `chart.direction`              | Which way the funnel flows: `'down'`, `'right'`, `'up'`, or `'left'`.    | string   | `'down'`              |
-| `chart.neckRatio`              | The breadth of the narrow end as a fraction of the funnel's breadth.     | number   | `1 / 3`               |
-| `chart.pinchedBlocks`          | How many blocks at the neck keep its breadth.                            | number   | `0`                   |
-| `chart.animation.duration`     | The duration of each block's load animation in milliseconds.             | number   | `0` (disabled)        |
-| `chart.curve.enabled`          | Whether the funnel is curved.                                            | bool     | `false`               |
-| `chart.curve.depth`            | The pixel curve depth of a full-breadth edge; narrower edges curve less. | number   | `5`                   |
-| `chart.curve.shade`            | The shade adjustment of a curved funnel's full oval, from `-1` to `1`.   | number   | `-0.4`                |
-| `chart.totalValue`             | Override the total value used in ratio calculations.                     | number   | `null`                |
-| `block.proportionalLength`     | Whether the block lengths are proportional to their value.               | bool     | `false`               |
-| `block.proportionalBreadth`    | Whether the block breadths narrow in proportion to their value decrease. | bool     | `false`               |
-| `block.barOverlay.enabled`     | Whether the blocks have bar chart overlays proportional to its weight.   | bool     | `false`               |
-| `block.barOverlay.shade`       | The shade adjustment of the block behind its overlay, from `-1` to `1`.  | number   | `0.3`                 |
-| `block.fill.colors`            | The block colors as a repeating array or a function of the block index.  | mixed    | `d3.schemeCategory10` |
-| `block.fill.type`              | Either `'solid'` or `'gradient'`.                                        | string   | `'solid'`             |
-| `block.fill.gradientShade`     | The shade adjustment of the edges of gradient fills, from `-1` to `1`.   | number   | `-0.2`                |
-| `block.minLength`              | The minimum pixel length of a block.                                     | number   | `0`                   |
-| `block.gap`                    | The pixel space between blocks. The funnel's outline is preserved.       | number   | `0`                   |
-| `block.highlight.enabled`      | Whether the blocks are highlighted on hover.                             | bool     | `false`               |
-| `block.highlight.shade`        | The shade adjustment of a highlighted block, from `-1` to `1`.           | number   | `-0.2`                |
-| `label.fontFamily`             | Any valid font family for the labels.                                    | string   | `null`                |
-| `label.fontSize`               | Any valid font size for the labels.                                      | string   | `'14px'`              |
-| `label.lineHeight`             | The height of each line of a label, as a multiple of its font size.      | number   | `1.4`                 |
-| `label.inside.enabled`         | Whether to display labels within the blocks.                             | bool     | `true`                |
-| `label.inside.color`           | Any valid hex color for the inside labels.                               | string   | `'#fff'`              |
-| `label.inside.format`          | Either `function(label, value)` or a format string. See below.           | mixed    | `'{l}: {f}'`          |
-| `label.inside.verticalAlign`   | Where to place labels within their blocks: `top`, `middle`, or `bottom`. | string   | `'middle'`            |
-| `label.inside.overflow`        | Either `'visible'` or `'ellipsis'` to truncate labels wider than blocks. | string   | `'visible'`           |
-| `label.inside.padding`         | The pixel padding between a label and the edges of its block.            | number   | `5`                   |
-| `tooltip.enabled`              | Whether tooltips should be enabled on hover.                             | bool     | `false`               |
-| `tooltip.format`               | Either `function(label, value)` or a format string. See below.           | mixed    | `'{l}: {f}'`          |
-| `tooltip.offset`               | The pixel distance between the tooltip and the mouse.                    | number   | `5`                   |
-| `tooltip.style`                | CSS properties for the tooltip, keyed by CSS name. See below.            | object   | See below             |
-| `accessibility.chartName`      | The name screen readers announce for the chart. Strongly recommended.    | string   | `null`                |
-| `accessibility.blockFormat`    | Either `function(label, value)` or a format string. See below.           | mixed    | `'{l}: {f}'`          |
-| `events.click.block`           | Callback `function(event, data)` for when a block is clicked.            | function | `null`                |
-| `events.mouseover.block`       | Callback `function(event, data)` for when the mouse enters a block.      | function | `null`                |
-| `events.mouseout.block`        | Callback `function(event, data)` for when the mouse leaves a block.      | function | `null`                |
+| Option                            | Description                                                              | Type     | Default               |
+| --------------------------------- | ------------------------------------------------------------------------ | -------- | --------------------- |
+| `chart.width`                     | The width of the chart in pixels or a percentage.                        | mixed    | Container's width     |
+| `chart.height`                    | The height of the chart in pixels or a percentage.                       | mixed    | Container's height    |
+| `chart.direction`                 | Which way the funnel flows: `'down'`, `'right'`, `'up'`, or `'left'`.    | string   | `'down'`              |
+| `chart.neckRatio`                 | The breadth of the narrow end as a fraction of the funnel's breadth.     | number   | `1 / 3`               |
+| `chart.pinchedBlocks`             | How many blocks at the neck keep its breadth.                            | number   | `0`                   |
+| `chart.animation.duration`        | The duration of each block's load animation in milliseconds.             | number   | `0` (disabled)        |
+| `chart.curve.enabled`             | Whether the funnel is curved.                                            | bool     | `false`               |
+| `chart.curve.depth`               | The pixel curve depth of a full-breadth edge; narrower edges curve less. | number   | `5`                   |
+| `chart.curve.shade`               | The shade adjustment of a curved funnel's full oval, from `-1` to `1`.   | number   | `-0.4`                |
+| `chart.totalValue`                | Override the total value used in ratio calculations.                     | number   | `null`                |
+| `block.proportionalLength`        | Whether the block lengths are proportional to their value.               | bool     | `false`               |
+| `block.proportionalBreadth`       | Whether the block breadths narrow in proportion to their value decrease. | bool     | `false`               |
+| `block.barOverlay.enabled`        | Whether the blocks have bar chart overlays proportional to its weight.   | bool     | `false`               |
+| `block.barOverlay.shade`          | The shade adjustment of the block behind its overlay, from `-1` to `1`.  | number   | `0.3`                 |
+| `block.fill.colors`               | The block colors as a repeating array or a function of the block index.  | mixed    | `d3.schemeCategory10` |
+| `block.fill.type`                 | Either `'solid'` or `'gradient'`.                                        | string   | `'solid'`             |
+| `block.fill.gradientShade`        | The shade adjustment of the edges of gradient fills, from `-1` to `1`.   | number   | `-0.2`                |
+| `block.minLength`                 | The minimum pixel length of a block.                                     | number   | `0`                   |
+| `block.gap`                       | The pixel space between blocks. The funnel's outline is preserved.       | number   | `0`                   |
+| `block.highlight.enabled`         | Whether the blocks are highlighted on hover.                             | bool     | `false`               |
+| `block.highlight.shade`           | The shade adjustment of a highlighted block, from `-1` to `1`.           | number   | `-0.2`                |
+| `label.fontFamily`                | Any valid font family for the labels.                                    | string   | `null`                |
+| `label.fontSize`                  | Any valid font size for the labels.                                      | string   | `'14px'`              |
+| `label.lineHeight`                | The height of each line of a label, as a multiple of its font size.      | number   | `1.4`                 |
+| `label.inside.enabled`            | Whether to display labels within the blocks.                             | bool     | `true`                |
+| `label.inside.color`              | Any valid hex color for the inside labels.                               | string   | `'#fff'`              |
+| `label.inside.format`             | Either `function(label, value)` or a format string. See below.           | mixed    | `'{l}: {f}'`          |
+| `label.inside.verticalAlign`      | Where to place labels within their blocks: `top`, `middle`, or `bottom`. | string   | `'middle'`            |
+| `label.inside.overflow`           | Either `'visible'` or `'ellipsis'` to truncate labels wider than blocks. | string   | `'visible'`           |
+| `label.inside.padding`            | The pixel padding between a label and the edges of its block.            | number   | `5`                   |
+| `label.outside.enabled`           | Whether to display labels outside the funnel. See below.                 | bool     | `false`               |
+| `label.outside.color`             | Any valid color for the outside labels. `null` matches the page's text.  | string   | `null`                |
+| `label.outside.format`            | Either `function(label, value)` or a format string. See below.           | mixed    | `'{l}: {f}'`          |
+| `label.outside.gap`               | The pixel space between the funnel and its outside labels.               | number   | `20`                  |
+| `label.outside.padding`           | The pixel space between an outside label and the end of its connector.   | number   | `5`                   |
+| `label.outside.size`              | The room for outside labels, in pixels or a percentage. See below.       | mixed    | `null`                |
+| `label.outside.connector.enabled` | Whether to join each outside label to its block with a line.             | bool     | `true`                |
+| `label.outside.connector.color`   | Any valid color for the connectors. `null` matches the label's color.    | string   | `null`                |
+| `label.outside.connector.width`   | The pixel width of the connectors.                                       | number   | `1`                   |
+| `tooltip.enabled`                 | Whether tooltips should be enabled on hover.                             | bool     | `false`               |
+| `tooltip.format`                  | Either `function(label, value)` or a format string. See below.           | mixed    | `'{l}: {f}'`          |
+| `tooltip.offset`                  | The pixel distance between the tooltip and the mouse.                    | number   | `5`                   |
+| `tooltip.style`                   | CSS properties for the tooltip, keyed by CSS name. See below.            | object   | See below             |
+| `accessibility.chartName`         | The name screen readers announce for the chart. Strongly recommended.    | string   | `null`                |
+| `accessibility.blockFormat`       | Either `function(label, value)` or a format string. See below.           | mixed    | `'{l}: {f}'`          |
+| `events.click.block`              | Callback `function(event, data)` for when a block is clicked.            | function | `null`                |
+| `events.mouseover.block`          | Callback `function(event, data)` for when the mouse enters a block.      | function | `null`                |
+| `events.mouseout.block`           | Callback `function(event, data)` for when the mouse leaves a block.      | function | `null`                |
 
 ### Directions
 
@@ -127,6 +136,35 @@ To put the first block at the narrow tip instead, reverse the data.
 
 The `chart.width` and `chart.height` options always describe the chart on screen, so a horizontal funnel usually suits a container that is wider than it is tall.
 The blocks of a horizontal funnel are often shorter than their labels, so consider setting `label.inside.overflow` to `'ellipsis'`.
+
+### Outside Labels
+
+Set `label.outside.enabled` to draw labels outside the funnel.
+They sit beside a funnel that flows down or up, on the right, and below a funnel that flows right or left.
+Each outside label is joined to the middle of its block's outer edge by a connector.
+
+The funnel shrinks to make room for its outside labels, so `chart.width` and `chart.height` still describe the whole chart.
+By default, the room fits the widest label (or, below a horizontal funnel, the tallest), up to a third of the chart, and longer labels beside the funnel are truncated with an ellipsis.
+To set the room yourself, give `label.outside.size` in pixels or as a percentage of the chart's width (or height, when horizontal).
+
+Inside and outside labels can be shown together, such as values within the blocks and names beside them:
+
+``` javascript
+chart.draw(data, {
+    label: {
+        inside: {
+            format: '{f}',
+        },
+        outside: {
+            enabled: true,
+            format: '{l}',
+        },
+    },
+});
+```
+
+Outside labels sit on the page rather than on a block, so they match the page's text color by default.
+The `labelColor` data option only changes inside labels.
 
 ### Curved Funnels with Gaps
 
@@ -206,7 +244,7 @@ chart.draw(data, {
 
 ### Label/Tooltip Format
 
-The options `label.inside.format`, `tooltip.format`, and `accessibility.blockFormat` can each be either a function or a string.
+The options `label.inside.format`, `label.outside.format`, `tooltip.format`, and `accessibility.blockFormat` can each be either a function or a string.
 The following keys will be substituted by the string formatter:
 
 | Key     | Description                  |
@@ -219,20 +257,22 @@ The following keys will be substituted by the string formatter:
 
 Block-based events are passed a DOM `event` and a `data` object containing the following elements:
 
-| Key                    | Type   | Description                                  |
-| ---------------------- | ------ | -------------------------------------------- |
-| index                  | number | The index of the block.                      |
-| data                   | mixed  | The block's original data entry.             |
-| node                   | object | The DOM node of the block.                   |
-| value                  | number | The numerical value.                         |
-| fill.raw               | string | The original block color.                    |
-| fill.actual            | string | The actual color (may be a gradient).        |
-| label.enabled          | bool   | Whether the block shows its labels.          |
-| label.raw              | string | The unformatted label.                       |
-| label.fontSize         | string | The label font size.                         |
-| label.fontFamily       | string | The label font family, if any.               |
-| label.inside.formatted | string | The result of `options.label.inside.format`. |
-| label.inside.color     | string | The inside label color.                      |
+| Key                     | Type   | Description                                   |
+| ----------------------- | ------ | --------------------------------------------- |
+| index                   | number | The index of the block.                       |
+| data                    | mixed  | The block's original data entry.              |
+| node                    | object | The DOM node of the block.                    |
+| value                   | number | The numerical value.                          |
+| fill.raw                | string | The original block color.                     |
+| fill.actual             | string | The actual color (may be a gradient).         |
+| label.enabled           | bool   | Whether the block shows its labels.           |
+| label.raw               | string | The unformatted label.                        |
+| label.fontSize          | string | The label font size.                          |
+| label.fontFamily        | string | The label font family, if any.                |
+| label.inside.formatted  | string | The result of `options.label.inside.format`.  |
+| label.inside.color      | string | The inside label color.                       |
+| label.outside.formatted | string | The result of `options.label.outside.format`. |
+| label.outside.color     | string | The outside label color.                      |
 
 An example `data` object is below:
 
@@ -251,6 +291,10 @@ An example `data` object is below:
         inside: {
             formatted: 'Visitors: 150',
             color: '#fff',
+        },
+        outside: {
+            formatted: 'Visitors: 150',
+            color: 'currentColor',
         },
     },
 },
@@ -327,9 +371,10 @@ Additional methods beyond `draw()` are accessible after instantiating the chart:
 
 ### `drawLabel(index, overrides?)`
 
-Redraws the labels of the block at `index`, optionally with a different `fontSize`, `fontFamily`, or `inside.color`.
+Redraws the labels of the block at `index`, optionally with a different `fontSize`, `fontFamily`, `inside.color`, or `outside.color`.
 The overrides take the same shape as the block's `label` [event data](#event-data).
 Overrides apply only to that drawing, so calling `drawLabel(index)` again restores the block's original labels.
+They do not change the room set aside for outside labels, so a larger outside label may be truncated.
 For example, to enlarge a block's label while the mouse is over it:
 
 ``` javascript

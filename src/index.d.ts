@@ -83,6 +83,12 @@ export interface FunnelBlock<TDatum extends FunnelDatum = FunnelDatum> {
             /** The inside label color. */
             color: string;
         };
+        outside: {
+            /** The result of `label.outside.format`. */
+            formatted: string;
+            /** The outside label color, which is `'currentColor'` unless one is set. */
+            color: string;
+        };
     };
     tooltip: {
         /** The result of `tooltip.format`. */
@@ -102,6 +108,7 @@ export interface FunnelLabelOverrides {
     fontSize?: FunnelBlock['label']['fontSize'];
     fontFamily?: FunnelBlock['label']['fontFamily'];
     inside?: Partial<Pick<FunnelBlock['label']['inside'], 'color'>>;
+    outside?: Partial<Pick<FunnelBlock['label']['outside'], 'color'>>;
 }
 
 /**
@@ -202,6 +209,36 @@ export interface FunnelSettings<TDatum extends FunnelDatum = FunnelDatum> {
             overflow: 'visible' | 'ellipsis';
             /** The pixel padding between an inside label and the edges of its block. */
             padding: number;
+        };
+        /**
+         * The labels drawn outside the funnel, beside a vertical funnel or below a horizontal one,
+         * each joined to its block by a connector.
+         */
+        outside: {
+            /** Whether the outside labels should be displayed. */
+            enabled: boolean;
+            /** Any valid color for the outside labels; `null` matches the page's text color. */
+            color: string | null;
+            /** The outside label format. */
+            format: FunnelFormat;
+            /** The pixel space between the funnel and its outside labels. */
+            gap: number;
+            /** The pixel space between an outside label and the end of its connector. */
+            padding: number;
+            /**
+             * The space beside or below the funnel for its outside labels, including the `gap`, in
+             * pixels or as a percentage of the chart's width (or height, when horizontal). `null`
+             * fits the labels, up to a third of the chart.
+             */
+            size: FunnelDimension | null;
+            connector: {
+                /** Whether to join each outside label to its block with a line. */
+                enabled: boolean;
+                /** Any valid color for the connectors; `null` matches the label's color. */
+                color: string | null;
+                /** The pixel width of the connectors. */
+                width: number;
+            };
         };
     };
     tooltip: {

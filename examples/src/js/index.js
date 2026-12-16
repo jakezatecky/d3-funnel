@@ -113,6 +113,17 @@ const settings = {
             fontSize: '16px',
         },
     },
+    outsideLabels: {
+        label: {
+            inside: {
+                format: '{f}',
+            },
+            outside: {
+                enabled: true,
+                format: '{l}',
+            },
+        },
+    },
 };
 
 const checkboxes = [...document.querySelectorAll('input')];

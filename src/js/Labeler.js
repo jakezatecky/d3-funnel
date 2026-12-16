@@ -9,7 +9,8 @@ class Labeler {
     }
 
     /**
-     * Draw a block's inside label into the block's group, replacing any label already drawn there.
+     * Draw a block's inside label into the block's group, replacing any inside label already drawn
+     * there.
      *
      * @param {Object} group  The block's <g> selection.
      * @param {Object} label  The block's `label` data.
@@ -22,23 +23,148 @@ class Labeler {
         const { inside } = this.options;
 
         // Remove any existing label
-        group.select('text').remove();
+        group.select('[data-label-type="inside"]').remove();
 
         if (!inside.enabled || !label.enabled) {
             return;
         }
 
         const lines = label.inside.formatted.split('\n');
+        const { text, lineHeight } = this.appendText(group, label, label.inside.color);
 
-        // Center the text horizontally
+        text.attr('data-label-type', 'inside')
+            .attr('text-anchor', 'middle');
+
+        // Center the text horizontally, at the vertical center of all its lines
         const x = bounds.centerX;
+        const y = this.getTextY(bounds, lines.length, lineHeight);
 
-        const text = group.append('text')
-            .attr('x', x)
-            .attr('fill', label.inside.color)
+        // The block is narrowest at either the top or bottom of each line
+        const getMaxWidth = inside.overflow !== 'ellipsis' ? null : (lineY) => Math.min(
+            bounds.getWidthAt(lineY - (lineHeight / 2)),
+            bounds.getWidthAt(lineY + (lineHeight / 2)),
+        ) - (2 * inside.padding);
+
+        this.writeLines(text, lines, {
+            x,
+            y,
+            lineHeight,
+            getMaxWidth,
+        });
+    }
+
+    /**
+     * Draw a block's outside label and its connector into the block's group, replacing any outside
+     * label already drawn there.
+     *
+     * @param {Object} group    The block's <g> selection.
+     * @param {Object} label    The block's `label` data.
+     * @param {Object} position Where to draw the label, with the `side` of the funnel it is on
+     *                          (`right` or `bottom`), the `edge` point of the block that its
+     *                          connector starts from, the `x` and `y` position where the label
+     *                          starts, and the `maxWidth` of each line, or null if unlimited.
+     *
+     * @return {void}
+     */
+    drawOutside(group, label, {
+        side,
+        edge,
+        x,
+        y,
+        maxWidth,
+    }) {
+        const { outside } = this.options;
+        const isBelow = side === 'bottom';
+
+        // Remove any existing label
+        group.select('[data-label-type="outside"]').remove();
+
+        if (!outside.enabled || !label.enabled) {
+            return;
+        }
+
+        const container = group.append('g')
+            .attr('data-label-type', 'outside')
+            .attr('aria-hidden', 'true');
+
+        // Connect the label to the middle of the block's outer edge, stopping short of the label
+        if (outside.connector.enabled) {
+            container.append('line')
+                .attr('x1', edge.x)
+                .attr('y1', edge.y)
+                .attr('x2', isBelow ? x : x - outside.padding)
+                .attr('y2', isBelow ? y - outside.padding : y)
+                .attr('stroke', outside.connector.color ?? label.outside.color)
+                .attr('stroke-width', outside.connector.width)
+                .attr('pointer-events', 'none');
+        }
+
+        const lines = label.outside.formatted.split('\n');
+        const { text, lineHeight } = this.appendText(container, label, label.outside.color);
+
+        // Labels beside the funnel start at their column and are centered on their connector.
+        // Labels below the funnel are centered on their connector and hang from their row
+        text.attr('text-anchor', isBelow ? 'middle' : 'start');
+
+        this.writeLines(text, lines, {
+            x,
+            y: isBelow ? y + ((lineHeight * lines.length) / 2) : y,
+            lineHeight,
+            getMaxWidth: maxWidth === null ? null : () => maxWidth,
+        });
+    }
+
+    /**
+     * Returns the width of the widest line and the height of the tallest outside label, as drawn
+     * within the given parent.
+     *
+     * @param {Object} parent A selection for an element attached to the document, which the
+     *                        labels inherit their styles from.
+     * @param {Array}  labels Each block's `label` data.
+     *
+     * @return {{width: Number, height: Number}}
+     */
+    measureOutside(parent, labels) {
+        // Measure the labels in a hidden SVG, as text only has a size once it is drawn
+        const svg = parent.append('svg')
+            .attr('aria-hidden', 'true')
+            .style('position', 'absolute')
+            .style('visibility', 'hidden');
+
+        const size = { width: 0, height: 0 };
+
+        labels.filter(({ enabled }) => enabled).forEach((label) => {
+            const lines = label.outside.formatted.split('\n');
+            const { text, lineHeight } = this.appendText(svg, label, null);
+
+            lines.forEach((line) => {
+                const tspan = text.append('tspan').text(line);
+
+                size.width = Math.max(size.width, tspan.node().getComputedTextLength());
+            });
+
+            size.height = Math.max(size.height, lineHeight * lines.length);
+        });
+
+        svg.remove();
+
+        return size;
+    }
+
+    /**
+     * Append an empty text element in a label's font to the given parent.
+     *
+     * @param {Object}      parent
+     * @param {Object}      label  The block's `label` data.
+     * @param {string|null} color
+     *
+     * @return {{text: Object, lineHeight: Number}}
+     */
+    appendText(parent, label, color) {
+        const text = parent.append('text')
+            .attr('fill', color)
             .attr('font-size', label.fontSize)
             .attr('font-family', label.fontFamily)
-            .attr('text-anchor', 'middle')
             .attr('dominant-baseline', 'middle')
             .attr('pointer-events', 'none')
             // The block's group already gives screen readers its accessible text
@@ -48,13 +174,31 @@ class Labeler {
         // Fall back to the configured size if the chart is not attached to the document
         const fontSize = parseFloat(window.getComputedStyle(text.node()).fontSize) ||
             parseFloat(label.fontSize);
-        const lineHeight = fontSize * this.options.lineHeight;
 
-        // Position the text at the vertical center of all its lines
-        const y = this.getTextY(bounds, lines.length, lineHeight);
+        return { text, lineHeight: fontSize * this.options.lineHeight };
+    }
+
+    /**
+     * Write each line of a label into its text element, centered as a whole on the given y
+     * position.
+     *
+     * @param {Object} text
+     * @param {Array}  lines
+     * @param {Object} layout The `x` and `y` position of the text, its `lineHeight`, and a
+     *                        `getMaxWidth(lineY)` function that returns the width a line centered
+     *                        on `lineY` can occupy, or null if the width is unlimited.
+     *
+     * @return {void}
+     */
+    writeLines(text, lines, {
+        x,
+        y,
+        lineHeight,
+        getMaxWidth,
+    }) {
         const firstLineY = y - ((lineHeight * (lines.length - 1)) / 2);
 
-        text.attr('y', y);
+        text.attr('x', x).attr('y', y);
 
         lines.forEach((line, i) => {
             // Each line is offset from the one before it
@@ -63,16 +207,8 @@ class Labeler {
                 .attr('dy', i === 0 ? firstLineY - y : lineHeight)
                 .text(line);
 
-            if (inside.overflow === 'ellipsis') {
-                const lineY = firstLineY + (lineHeight * i);
-
-                // The block is narrowest at either the top or bottom of the line
-                const maxWidth = Math.min(
-                    bounds.getWidthAt(lineY - (lineHeight / 2)),
-                    bounds.getWidthAt(lineY + (lineHeight / 2)),
-                ) - (2 * inside.padding);
-
-                this.truncateText(tspan.node(), maxWidth);
+            if (getMaxWidth !== null) {
+                this.truncateText(tspan.node(), getMaxWidth(firstLineY + (lineHeight * i)));
             }
         });
     }
