@@ -54,6 +54,7 @@ describe('Labeler', () => {
         return {
             side: 'right',
             edge: { x: 100, y: 50 },
+            elbow: { x: 130, y: 50 },
             x: 150,
             y: 50,
             maxWidth: null,
@@ -174,10 +175,15 @@ describe('Labeler', () => {
     });
 
     describe('drawOutside', () => {
-        function getConnector() {
-            const line = getOutside().querySelector('line');
+        function getConnectorNode() {
+            return getOutside().querySelector('polyline');
+        }
 
-            return ['x1', 'y1', 'x2', 'y2'].map((attr) => parseFloat(line.getAttribute(attr)));
+        // The connector's points, as [x, y] pairs
+        function getConnector() {
+            return getConnectorNode().getAttribute('points').split(' ').map((point) => (
+                point.split(',').map(parseFloat)
+            ));
         }
 
         function getOutsideText() {
@@ -199,7 +205,13 @@ describe('Labeler', () => {
             getLabeler().drawOutside(group, getLabel(), getPosition());
 
             // The connector stops 5px short of the label
-            assert.deepEqual([100, 50, 145, 50], getConnector());
+            assert.deepEqual([[100, 50], [130, 50], [145, 50]], getConnector());
+        });
+
+        it('should turn the connector toward a label that was moved aside at its elbow', () => {
+            getLabeler().drawOutside(group, getLabel(), getPosition({ y: 70 }));
+
+            assert.deepEqual([[100, 50], [130, 50], [145, 70]], getConnector());
         });
 
         it('should center a label below the funnel on its connector, hanging from its row', () => {
@@ -208,6 +220,7 @@ describe('Labeler', () => {
             getLabeler().drawOutside(group, label, getPosition({
                 side: 'bottom',
                 edge: { x: 80, y: 100 },
+                elbow: { x: 80, y: 105 },
                 x: 80,
                 y: 120,
             }));
@@ -220,14 +233,15 @@ describe('Labeler', () => {
             assert.equal('middle', text.getAttribute('text-anchor'));
 
             // The connector stops 5px short of the label
-            assert.deepEqual([80, 100, 80, 115], getConnector());
+            assert.deepEqual([[80, 100], [80, 105], [80, 115]], getConnector());
         });
 
         it('should color the label and connector with the label color by default', () => {
             getLabeler().drawOutside(group, getLabel(), getPosition());
 
             assert.equal('currentColor', getOutsideText().getAttribute('fill'));
-            assert.equal('currentColor', getOutside().querySelector('line').getAttribute('stroke'));
+            assert.equal('currentColor', getConnectorNode().getAttribute('stroke'));
+            assert.equal('none', getConnectorNode().getAttribute('fill'));
         });
 
         it('should style the connector as configured', () => {
@@ -239,10 +253,8 @@ describe('Labeler', () => {
                 },
             }).drawOutside(group, getLabel(), getPosition());
 
-            const line = getOutside().querySelector('line');
-
-            assert.equal('#999', line.getAttribute('stroke'));
-            assert.equal('2', line.getAttribute('stroke-width'));
+            assert.equal('#999', getConnectorNode().getAttribute('stroke'));
+            assert.equal('2', getConnectorNode().getAttribute('stroke-width'));
         });
 
         it('should not draw a connector when disabled', () => {
@@ -250,7 +262,7 @@ describe('Labeler', () => {
                 connector: { enabled: false },
             }).drawOutside(group, getLabel(), getPosition());
 
-            assert.isNull(getOutside().querySelector('line'));
+            assert.isNull(getConnectorNode());
             assert.isNotNull(getOutsideText());
         });
 
@@ -305,23 +317,26 @@ describe('Labeler', () => {
             );
         }
 
-        it('should measure the widest line and the tallest label', () => {
-            const { width, height } = measure(['A', 'Much longer\nB']);
+        it('should measure each label by its widest line and all of its lines', () => {
+            const [short, long] = measure(['A', 'Much longer\nB']);
+            const [longestLine] = measure(['Much longer']);
 
-            assert.equal(measure(['Much longer']).width, width);
-            assert.isAbove(width, measure(['A']).width);
+            assert.equal(longestLine.width, long.width);
+            assert.isAbove(long.width, short.width);
 
-            // Two 20px lines
-            assert.equal(40, height);
+            // One and two 20px lines
+            assert.equal(20, short.height);
+            assert.equal(40, long.height);
+            assert.equal(20, short.fontSize);
         });
 
-        it('should ignore labels that are hidden', () => {
+        it('should give hidden labels no size', () => {
             const labeler = getLabeler();
-            const size = labeler.measureOutside(select(container), [
+            const sizes = labeler.measureOutside(select(container), [
                 getLabel({ enabled: false, outsideFormatted: 'Hidden\nlabel' }),
             ]);
 
-            assert.deepEqual({ width: 0, height: 0 }, size);
+            assert.deepEqual([{ width: 0, height: 0, fontSize: 0 }], sizes);
         });
 
         it('should remove the elements it measures with', () => {

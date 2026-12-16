@@ -226,6 +226,12 @@ export interface FunnelSettings<TDatum extends FunnelDatum = FunnelDatum> {
             /** The pixel space between an outside label and the end of its connector. */
             padding: number;
             /**
+             * The minimum pixel space between neighboring outside labels. `null` leaves 4 pixels
+             * between labels beside a vertical funnel and one font size between labels below a
+             * horizontal one.
+             */
+            spacing: number | null;
+            /**
              * The space beside or below the funnel for its outside labels, including the `gap`, in
              * pixels or as a percentage of the chart's width (or height, when horizontal). `null`
              * fits the labels, up to a third of the chart.

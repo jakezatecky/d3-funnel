@@ -1930,10 +1930,19 @@ describe('D3Funnel', () => {
                 return document.querySelector('#funnel [data-label-type="outside"] text');
             }
 
-            function getConnector() {
-                const line = document.querySelector('#funnel [data-label-type="outside"] line');
+            function getConnectorNode() {
+                return document.querySelector('#funnel [data-label-type="outside"] polyline');
+            }
 
-                return ['x1', 'y1', 'x2', 'y2'].map((attr) => parseFloat(line.getAttribute(attr)));
+            // The connector's points, as [x, y] pairs
+            function getConnector() {
+                return getConnectorNode().getAttribute('points').split(' ').map((point) => (
+                    point.split(',').map(parseFloat)
+                ));
+            }
+
+            function getOutsideTexts() {
+                return [...document.querySelectorAll('#funnel [data-label-type="outside"] text')];
             }
 
             function getBlockBox() {
@@ -2039,7 +2048,7 @@ describe('D3Funnel', () => {
                 it('should set the space between a connector and its label', () => {
                     drawOutside({ size: 100, padding: 10 });
 
-                    assert.equal(260, getConnector()[2]);
+                    assert.equal(260, getConnector()[2][0]);
                 });
             });
 
@@ -2071,13 +2080,15 @@ describe('D3Funnel', () => {
                     drawOutside({ size: 100 });
 
                     // The 250px block narrows to a third of its breadth, so it is two thirds as
-                    // broad halfway down, where its right edge is 5/6 of the way across
-                    const [x1, y1, x2, y2] = getConnector();
+                    // broad halfway down, where its right edge is 5/6 of the way across. The
+                    // connector leaves the funnel's region at x = 250 and stops 5px short of the
+                    // label
+                    const [edge, elbow, end] = getConnector();
 
-                    assert.closeTo(x1, (250 * 5) / 6, 0.01);
-                    assert.equal(200, y1);
-                    assert.equal(265, x2);
-                    assert.equal(200, y2);
+                    assert.closeTo(edge[0], (250 * 5) / 6, 0.01);
+                    assert.equal(200, edge[1]);
+                    assert.deepEqual([250, 200], elbow);
+                    assert.deepEqual([265, 200], end);
                 });
 
                 it('should connect each label to the bottom edge of a horizontal block', () => {
@@ -2086,26 +2097,189 @@ describe('D3Funnel', () => {
                     });
 
                     // The 150px block is two thirds as broad halfway along, so its bottom edge is
-                    // 5/6 of the way down. The connector stops 5px short of the label 20px below
-                    // the funnel
-                    const [x1, y1, x2, y2] = getConnector();
+                    // 5/6 of the way down. The connector leaves the funnel's region at y = 150 and
+                    // stops 5px short of the label 20px below the funnel
+                    const [edge, elbow, end] = getConnector();
 
-                    assert.equal(200, x1);
-                    assert.closeTo(y1, (150 * 5) / 6, 0.01);
-                    assert.equal(200, x2);
-                    assert.equal(165, y2);
+                    assert.equal(200, edge[0]);
+                    assert.closeTo(edge[1], (150 * 5) / 6, 0.01);
+                    assert.deepEqual([200, 150], elbow);
+                    assert.deepEqual([200, 165], end);
                 });
 
                 it('should not draw connectors when disabled', () => {
                     drawOutside({ connector: { enabled: false } });
 
-                    assert.isNull(document.querySelector('#funnel [data-label-type="outside"] line'));
+                    assert.isNull(getConnectorNode());
                 });
 
                 it('should not add the connector to the block\'s paths', () => {
                     drawOutside();
 
                     assert.equal(1, document.querySelectorAll('#funnel path').length);
+                });
+            });
+
+            describe('overlapping labels', () => {
+                // A large first block followed by three small ones at the end of the funnel
+                function getCrowdedData() {
+                    return [
+                        { label: 'A', value: 1000 },
+                        { label: 'B', value: 1 },
+                        { label: 'C', value: 1 },
+                        { label: 'D', value: 1 },
+                    ];
+                }
+
+                function getLabelYs() {
+                    return getOutsideTexts().map((text) => parseFloat(text.getAttribute('y')));
+                }
+
+                it('should leave labels that do not overlap in line with their blocks', () => {
+                    drawOutside({}, {}, [
+                        { label: 'A', value: 1 },
+                        { label: 'B', value: 1 },
+                    ]);
+
+                    assert.deepEqual([100, 300], getLabelYs());
+                });
+
+                it('should spread labels beside the funnel apart, in order and within the chart', () => {
+                    drawOutside({ format: '{l}' }, {
+                        block: { proportionalLength: true },
+                        label: { fontSize: '20px', lineHeight: 1 },
+                    }, getCrowdedData());
+
+                    const ys = getLabelYs();
+
+                    // Each 20px label is at least 4px from the next
+                    ys.slice(1).forEach((y, i) => {
+                        assert.isAtLeast(y - ys[i], 24 - 0.01);
+                    });
+
+                    assert.isAtMost(ys[ys.length - 1] + 10, 400 + 0.01);
+                });
+
+                it('should keep the order of labels when the funnel flows up', () => {
+                    drawOutside({ format: '{l}' }, {
+                        chart: { direction: 'up' },
+                        block: { proportionalLength: true },
+                        label: { fontSize: '20px', lineHeight: 1 },
+                    }, getCrowdedData());
+
+                    const ys = getLabelYs();
+
+                    ys.slice(1).forEach((y, i) => {
+                        assert.isAtMost(y - ys[i], -24 + 0.01);
+                    });
+
+                    assert.isAtLeast(ys[ys.length - 1] - 10, -0.01);
+                });
+
+                it('should turn the connector of a label that was moved aside toward it', () => {
+                    drawOutside({ format: '{l}' }, {
+                        block: { proportionalLength: true },
+                        label: { fontSize: '20px', lineHeight: 1 },
+                    }, getCrowdedData());
+
+                    const lastConnector = [...document.querySelectorAll(
+                        '#funnel [data-label-type="outside"] polyline',
+                    )].pop();
+                    const [edge, elbow, end] = lastConnector.getAttribute('points').split(' ')
+                        .map((point) => point.split(',').map(parseFloat));
+
+                    // The connector runs straight to the edge of the funnel's region, then turns
+                    // to meet its label
+                    assert.equal(edge[1], elbow[1]);
+                    assert.notEqual(elbow[1], end[1]);
+                    assert.equal(getLabelYs().pop(), end[1]);
+                });
+
+                it('should narrow labels below a horizontal funnel until they fit side by side', () => {
+                    drawOutside({ format: 'A label that is far too long to fit' }, {
+                        chart: { width: 400, height: 200, direction: 'right' },
+                    }, getCrowdedData());
+
+                    const boxes = getOutsideTexts().map((text) => text.getBBox());
+
+                    // Labels below a horizontal funnel are kept one 14px font size apart
+                    boxes.slice(1).forEach((box, i) => {
+                        assert.isAtLeast(box.x, boxes[i].x + boxes[i].width + 14 - 0.01);
+                    });
+
+                    assert.isAtLeast(boxes[0].x, -0.01);
+                    assert.isAtMost(boxes[3].x + boxes[3].width, 400 + 0.01);
+                    assert.isTrue(getOutsideTexts()[0].textContent.endsWith('…'));
+                });
+
+                it('should not move labels aside for hidden labels', () => {
+                    drawOutside({ format: '{l}' }, {
+                        block: { proportionalLength: true },
+                        label: { fontSize: '20px', lineHeight: 1 },
+                    }, [
+                        { label: 'A', value: 500 },
+                        { label: 'B', value: 1 },
+                        { label: 'C', value: 1, hideLabel: true },
+                        { label: 'D', value: 500 },
+                    ]);
+
+                    // The small block in the middle would collide only with the hidden label after
+                    // it, so it stays in line with the middle of its block's edge
+                    const [, middle] = getOutsideTexts();
+                    const [edge] = middle.parentNode.querySelector('polyline').getAttribute('points')
+                        .split(' ')
+                        .map((point) => point.split(',').map(parseFloat));
+
+                    assert.equal(3, getOutsideTexts().length);
+                    assert.equal(edge[1], parseFloat(middle.getAttribute('y')));
+                });
+            });
+
+            describe('label.outside.spacing', () => {
+                // Two small blocks at the end of the funnel, whose labels collide
+                function drawCrowded(outside, chart = {}) {
+                    drawOutside({ format: '{l}', ...outside }, {
+                        chart,
+                        block: { proportionalLength: true },
+                        label: { fontSize: '20px', lineHeight: 1 },
+                    }, [
+                        { label: 'A', value: 1000 },
+                        { label: 'B', value: 1 },
+                        { label: 'C', value: 1 },
+                    ]);
+                }
+
+                function getLastTwoYs() {
+                    return getOutsideTexts().slice(1).map((text) => (
+                        parseFloat(text.getAttribute('y'))
+                    ));
+                }
+
+                it('should keep labels beside a vertical funnel 4px apart by default', () => {
+                    drawCrowded();
+
+                    const [first, second] = getLastTwoYs();
+
+                    // Two 20px labels, 4px apart
+                    assert.closeTo(second - first, 24, 0.01);
+                });
+
+                it('should keep labels below a horizontal funnel a font size apart by default', () => {
+                    drawCrowded({}, { width: 400, height: 200, direction: 'right' });
+
+                    const [first, second] = getOutsideTexts().slice(1).map((text) => (
+                        text.getBBox()
+                    ));
+
+                    assert.closeTo(second.x - (first.x + first.width), 20, 0.5);
+                });
+
+                it('should keep neighboring labels the given space apart', () => {
+                    drawCrowded({ spacing: 10 });
+
+                    const [first, second] = getLastTwoYs();
+
+                    assert.closeTo(second - first, 30, 0.01);
                 });
             });
         });

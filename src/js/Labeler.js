@@ -61,14 +61,17 @@ class Labeler {
      * @param {Object} label    The block's `label` data.
      * @param {Object} position Where to draw the label, with the `side` of the funnel it is on
      *                          (`right` or `bottom`), the `edge` point of the block that its
-     *                          connector starts from, the `x` and `y` position where the label
-     *                          starts, and the `maxWidth` of each line, or null if unlimited.
+     *                          connector starts from, the `elbow` point where the connector leaves
+     *                          the funnel's region and turns toward the label, the `x` and `y`
+     *                          position where the label starts, and the `maxWidth` of each line,
+     *                          or null if unlimited.
      *
      * @return {void}
      */
     drawOutside(group, label, {
         side,
         edge,
+        elbow,
         x,
         y,
         maxWidth,
@@ -87,13 +90,18 @@ class Labeler {
             .attr('data-label-type', 'outside')
             .attr('aria-hidden', 'true');
 
-        // Connect the label to the middle of the block's outer edge, stopping short of the label
+        // Connect the label to the middle of the block's outer edge, stopping short of the label.
+        // The connector leaves the funnel's region straight and only turns toward a label that was
+        // moved aside, so that it never crosses the funnel
         if (outside.connector.enabled) {
-            container.append('line')
-                .attr('x1', edge.x)
-                .attr('y1', edge.y)
-                .attr('x2', isBelow ? x : x - outside.padding)
-                .attr('y2', isBelow ? y - outside.padding : y)
+            const end = isBelow ?
+                { x, y: y - outside.padding } :
+                { x: x - outside.padding, y };
+            const points = [edge, elbow, end].map((point) => `${point.x},${point.y}`);
+
+            container.append('polyline')
+                .attr('points', points.join(' '))
+                .attr('fill', 'none')
                 .attr('stroke', outside.connector.color ?? label.outside.color)
                 .attr('stroke-width', outside.connector.width)
                 .attr('pointer-events', 'none');
@@ -115,14 +123,15 @@ class Labeler {
     }
 
     /**
-     * Returns the width of the widest line and the height of the tallest outside label, as drawn
-     * within the given parent.
+     * Returns the size of each outside label as drawn within the given parent: the width of its
+     * widest line, the height of all its lines, and its rendered font size. Hidden labels have no
+     * size.
      *
      * @param {Object} parent A selection for an element attached to the document, which the
      *                        labels inherit their styles from.
      * @param {Array}  labels Each block's `label` data.
      *
-     * @return {{width: Number, height: Number}}
+     * @return {Array} Each as `{width: Number, height: Number, fontSize: Number}`.
      */
     measureOutside(parent, labels) {
         // Measure the labels in a hidden SVG, as text only has a size once it is drawn
@@ -131,24 +140,27 @@ class Labeler {
             .style('position', 'absolute')
             .style('visibility', 'hidden');
 
-        const size = { width: 0, height: 0 };
+        const sizes = labels.map((label) => {
+            if (!label.enabled) {
+                return { width: 0, height: 0, fontSize: 0 };
+            }
 
-        labels.filter(({ enabled }) => enabled).forEach((label) => {
             const lines = label.outside.formatted.split('\n');
-            const { text, lineHeight } = this.appendText(svg, label, null);
+            const { text, fontSize, lineHeight } = this.appendText(svg, label, null);
+            const widths = lines.map((line) => (
+                text.append('tspan').text(line).node().getComputedTextLength()
+            ));
 
-            lines.forEach((line) => {
-                const tspan = text.append('tspan').text(line);
-
-                size.width = Math.max(size.width, tspan.node().getComputedTextLength());
-            });
-
-            size.height = Math.max(size.height, lineHeight * lines.length);
+            return {
+                width: Math.max(...widths),
+                height: lineHeight * lines.length,
+                fontSize,
+            };
         });
 
         svg.remove();
 
-        return size;
+        return sizes;
     }
 
     /**
@@ -175,7 +187,11 @@ class Labeler {
         const fontSize = parseFloat(window.getComputedStyle(text.node()).fontSize) ||
             parseFloat(label.fontSize);
 
-        return { text, lineHeight: fontSize * this.options.lineHeight };
+        return {
+            text,
+            fontSize,
+            lineHeight: fontSize * this.options.lineHeight,
+        };
     }
 
     /**

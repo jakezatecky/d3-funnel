@@ -104,6 +104,7 @@ A block's _length_ is its size along the main axis, and its _breadth_ is its siz
 | `label.outside.format`            | Either `function(label, value)` or a format string. See below.           | mixed    | `'{l}: {f}'`          |
 | `label.outside.gap`               | The pixel space between the funnel and its outside labels.               | number   | `20`                  |
 | `label.outside.padding`           | The pixel space between an outside label and the end of its connector.   | number   | `5`                   |
+| `label.outside.spacing`           | The minimum pixel space between neighboring outside labels. See below.   | number   | `null`                |
 | `label.outside.size`              | The room for outside labels, in pixels or a percentage. See below.       | mixed    | `null`                |
 | `label.outside.connector.enabled` | Whether to join each outside label to its block with a line.             | bool     | `true`                |
 | `label.outside.connector.color`   | Any valid color for the connectors. `null` matches the label's color.    | string   | `null`                |
@@ -146,6 +147,11 @@ Each outside label is joined to the middle of its block's outer edge by a connec
 The funnel shrinks to make room for its outside labels, so `chart.width` and `chart.height` still describe the whole chart.
 By default, the room fits the widest label (or, below a horizontal funnel, the tallest), up to a third of the chart, and longer labels beside the funnel are truncated with an ellipsis.
 To set the room yourself, give `label.outside.size` in pixels or as a percentage of the chart's width (or height, when horizontal).
+
+Outside labels that would overlap, such as those of small blocks, are moved apart along the funnel in their original order, with connectors that bend to reach them.
+Below a horizontal funnel, labels too wide to fit side by side are truncated with an ellipsis.
+Neighboring labels are kept at least `label.outside.spacing` pixels apart.
+By default, that is 4 pixels beside a vertical funnel and one font size below a horizontal one, so that labels side by side do not read as a single phrase.
 
 Inside and outside labels can be shown together, such as values within the blocks and names beside them:
 

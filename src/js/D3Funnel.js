@@ -5,6 +5,7 @@ import 'd3-transition';
 import { nanoid } from 'nanoid';
 
 import Colorizer from '#js/Colorizer.js';
+import LabelArranger from '#js/LabelArranger.js';
 import LabelFormatter from '#js/LabelFormatter.js';
 import Labeler from '#js/Labeler.js';
 import Navigator from '#js/Navigator.js';
@@ -67,6 +68,7 @@ class D3Funnel {
                 format: '{l}: {f}',
                 gap: 20,
                 padding: 5,
+                spacing: null,
                 size: null,
                 connector: {
                     enabled: true,
@@ -184,6 +186,15 @@ class D3Funnel {
         this.blocks = this.standardizeData(data);
         this.labeler = new Labeler(this.options.label);
 
+        // Outside labels are measured up front, as both the funnel and the labels are laid out
+        // around their sizes
+        this.outsideLabelSizes = this.options.label.outside.enabled ?
+            this.labeler.measureOutside(
+                select(this.container),
+                this.blocks.map((block) => block.label),
+            ) :
+            [];
+
         // Lay the funnel out in flow space, then project it onto its region of the screen, which
         // leaves room for any outside labels
         this.funnelRegion = this.getFunnelRegion();
@@ -236,11 +247,9 @@ class D3Funnel {
 
         // Make room for the widest label beside the funnel, or the tallest label below it, as long
         // as the labels take up no more than a third of the chart. Longer labels are truncated
-        const measured = this.labeler.measureOutside(
-            select(this.container),
-            this.blocks.map((block) => block.label),
-        );
-        const labelSize = isHorizontal ? measured.height : measured.width;
+        const labelSize = Math.max(...this.outsideLabelSizes.map(({ width, height }) => (
+            isHorizontal ? height : width
+        )));
 
         return Math.min(outside.gap + labelSize, chartSize / 3);
     }
@@ -433,6 +442,7 @@ class D3Funnel {
 
         this.blockShapes = this.makeBlockShapes();
         [this.blockPaths, this.overlayPaths] = this.makePaths();
+        this.outsideLabelPositions = this.getOutsideLabelPositions();
 
         // The <g> element of each block, filled in as the blocks are drawn
         this.blockGroups = [];
@@ -1197,16 +1207,105 @@ class D3Funnel {
         const label = Utils.extend(this.blocks[index].label, overrides);
 
         this.labeler.drawInside(group, label, this.getBlockBounds(index));
-        this.labeler.drawOutside(group, label, this.getOutsideLabelPosition(index));
+        this.labeler.drawOutside(group, label, this.outsideLabelPositions[index]);
     }
 
     /**
-     * Returns where to draw the outside label of the given block, in screen space. The label lines
-     * up with the middle of the block's outer edge, which its connector starts from.
+     * Returns where to draw the outside label of each block, in screen space. Labels that would
+     * overlap are moved apart along the flow, in their original order, and labels below a
+     * horizontal funnel are narrowed until they fit side by side.
+     *
+     * @return {Array}
+     */
+    getOutsideLabelPositions() {
+        const { enabled } = this.options.label.outside;
+        const positions = this.blocks.map((_, index) => this.getOutsideLabelPosition(index));
+
+        if (!enabled) {
+            return positions;
+        }
+
+        const { isHorizontal } = this.projection;
+        const shownIndices = this.blocks
+            .filter(({ label }) => label.enabled)
+            .map(({ index }) => index);
+        const spacing = this.getOutsideLabelSpacing(shownIndices, isHorizontal);
+
+        // Labels below a horizontal funnel sit side by side along the flow, so any that are too
+        // wide to fit share the width of the chart
+        const widthLimit = isHorizontal ?
+            LabelArranger.getSizeLimit(
+                shownIndices.map((index) => this.outsideLabelSizes[index].width),
+                this.width,
+                spacing,
+            ) :
+            null;
+
+        // Labels are spread along the flow, which runs down the chart beside a vertical funnel and
+        // across it below a horizontal one
+        const labels = shownIndices.map((index) => {
+            const { width, height } = this.outsideLabelSizes[index];
+
+            return {
+                index,
+                center: isHorizontal ? positions[index].x : positions[index].y,
+                size: isHorizontal ? Math.min(width, widthLimit ?? width) : height,
+            };
+        }).sort((a, b) => a.center - b.center);
+
+        const centers = LabelArranger.spread(
+            labels,
+            0,
+            isHorizontal ? this.width : this.height,
+            spacing,
+        );
+
+        labels.forEach(({ index }, i) => {
+            if (isHorizontal) {
+                positions[index].x = centers[i];
+                positions[index].maxWidth = widthLimit;
+            } else {
+                positions[index].y = centers[i];
+            }
+        });
+
+        return positions;
+    }
+
+    /**
+     * Returns the minimum pixel space between neighboring outside labels.
+     *
+     * @param {Array}   shownIndices The indices of the blocks whose labels are shown.
+     * @param {boolean} isHorizontal
+     *
+     * @return {Number}
+     */
+    getOutsideLabelSpacing(shownIndices, isHorizontal) {
+        const { spacing } = this.options.label.outside;
+
+        if (spacing !== null) {
+            return spacing;
+        }
+
+        // Labels beside a vertical funnel are already apart by the space within their line
+        // height, so they need little more. Labels side by side below a horizontal funnel would
+        // read as one phrase, so they are kept a full font size apart, like a wide word space
+        if (!isHorizontal) {
+            return 4;
+        }
+
+        return Math.max(0, ...shownIndices.map((index) => this.outsideLabelSizes[index].fontSize));
+    }
+
+    /**
+     * Returns where the outside label of the given block would be drawn, in screen space, if no
+     * other label were in its way. The label lines up with the middle of the block's outer edge,
+     * which its connector starts from.
      *
      * @param {int} index
      *
-     * @return {{side: string, edge: Object, x: Number, y: Number, maxWidth: Number|null}}
+     * @return {Object} The `side`, `edge`, `elbow`, `x`, `y`, and `maxWidth` that
+     *                  `Labeler.drawOutside()` takes.
      */
     getOutsideLabelPosition(index) {
         const { crossCenter, start, end } = this.blockShapes[index];
@@ -1230,10 +1329,12 @@ class D3Funnel {
             flow,
         );
 
+        // The connector turns toward its label where it leaves the funnel's region
         if (isHorizontal) {
             return {
                 side: 'bottom',
                 edge,
+                elbow: { x: edge.x, y: y + height },
                 x: edge.x,
                 y: y + height + gap,
                 maxWidth: null,
@@ -1245,6 +1346,7 @@ class D3Funnel {
         return {
             side: 'right',
             edge,
+            elbow: { x: x + width, y: edge.y },
             x: labelX,
             y: edge.y,
             maxWidth: this.width - labelX,
