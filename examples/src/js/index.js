@@ -129,6 +129,7 @@ const settings = {
 const checkboxes = [...document.querySelectorAll('input')];
 const horizontal = document.querySelector('[value="horizontal"]');
 const reverse = document.querySelector('[value="reverse"]');
+const outsideLabels = document.querySelector('[value="outsideLabels"]');
 const blockLevelColors = document.querySelector('[value="blockLevelColors"]');
 const click = document.querySelector('[value="click"]');
 const funnel = document.querySelector('#funnel');
@@ -180,6 +181,9 @@ function onChange() {
 
     // Horizontal funnels need a wider, shorter container, which the chart sizes itself to
     funnel.classList.toggle('demo-funnel-horizontal', horizontal.checked);
+
+    // Outside labels take a bunch of width for the vertical flow, so we will increase the width
+    funnel.classList.toggle('demo-funnel-outside-labels', outsideLabels.checked);
 
     clickStatus.hidden = !click.checked;
     chart.draw(data, options);

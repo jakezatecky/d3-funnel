@@ -47,11 +47,15 @@
   max-width: 100%;
   height: 400px;
   margin: 0 auto;
-}
 
-.demo-funnel-horizontal {
-  width: 100%;
-  height: 300px;
+  &.demo-funnel-horizontal {
+    width: 100%;
+    height: 300px;
+  }
+
+  &.demo-funnel-outside-labels:not(.demo-funnel-horizontal) {
+    width: 426px;
+  }
 }
 
 .demo-click-status {
