@@ -83,7 +83,7 @@ A block's _length_ is its size along the main axis, and its _breadth_ is its siz
 | `block.proportionalBreadth`       | Whether the block breadths narrow in proportion to their value decrease. | bool     | `false`               |
 | `block.barOverlay.enabled`        | Whether the blocks have bar chart overlays proportional to its weight.   | bool     | `false`               |
 | `block.barOverlay.shade`          | The shade adjustment of the block behind its overlay, from `-1` to `1`.  | number   | `0.3`                 |
-| `block.fill.colors`               | The block colors as a repeating array or a function of the block index.  | mixed    | `d3.schemeCategory10` |
+| `block.fill.colors`               | Hex block colors as a repeating array or function of index. See below.   | mixed    | `d3.schemeCategory10` |
 | `block.fill.type`                 | Either `'solid'` or `'gradient'`.                                        | string   | `'solid'`             |
 | `block.fill.gradientShade`        | The shade adjustment of the edges of gradient fills, from `-1` to `1`.   | number   | `-0.2`                |
 | `block.minLength`                 | The minimum pixel length of a block.                                     | number   | `0`                   |
@@ -197,6 +197,22 @@ chart.draw(data, {
 
 A shallow curve with a large gap will instead leave a wide band of empty space between the blocks.
 Remember that narrower edges curve less, so the blocks at a funnel's narrow end have shallower ovals than those at its wide end.
+
+### Block Colors
+
+The option `block.fill.colors` takes either an array of colors, which repeats from the start when there are more blocks than colors, or a function that returns the color of a block index, such as a D3 ordinal scale.
+Each color must be a hex color, such as `'#1f77b4'` or `'#fff'`, because the chart derives the shades of its overlays, highlights, gradients, and ovals from it.
+Some D3 color interpolators, such as `d3.interpolateBlues`, return `rgb()` strings instead, so convert their colors to hex:
+
+``` javascript
+chart.draw(data, {
+    block: {
+        fill: {
+            colors: (index) => d3.color(d3.interpolateBlues(1 - (index / data.length))).formatHex(),
+        },
+    },
+});
+```
 
 ### Tooltip Styles
 
