@@ -1,14 +1,9 @@
 import { cloneDeep } from 'lodash';
-import {
-    range,
-    select,
-    selectAll,
-    scaleOrdinal,
-    schemeCategory10,
-} from 'd3';
+import { color, select, selectAll } from 'd3';
 import { assert } from 'chai';
 import sinon from 'sinon';
 
+import Colorizer from '#js/Colorizer.js';
 import D3Funnel from '#js/D3Funnel.js';
 
 function getFunnel() {
@@ -221,11 +216,11 @@ describe('D3Funnel', () => {
                 ]);
 
                 const paths = getSvg().selectAll('path').nodes();
-                const colorScale = scaleOrdinal(schemeCategory10).domain(range(0, 10));
+                const { colors } = D3Funnel.defaults.block.fill;
 
                 assert.equal('#111', select(paths[0]).attr('fill'));
                 assert.equal('#222', select(paths[1]).attr('fill'));
-                assert.equal(colorScale(2), select(paths[2]).attr('fill'));
+                assert.equal(colors[2], select(paths[2]).attr('fill'));
                 assert.equal('#444', select(paths[3]).attr('fill'));
             });
 
@@ -241,7 +236,7 @@ describe('D3Funnel', () => {
 
                 assert.equal('#111', select(texts[0]).attr('fill'));
                 assert.equal('#222', select(texts[1]).attr('fill'));
-                assert.equal('#fff', select(texts[2]).attr('fill'));
+                assert.equal('#1a1a1a', select(texts[2]).attr('fill'));
                 assert.equal('#444', select(texts[3]).attr('fill'));
             });
 
@@ -459,7 +454,7 @@ describe('D3Funnel', () => {
 
                 const [first, second] = getTexts();
 
-                assert.equal('#fff', first.attr('fill'));
+                assert.equal('#1a1a1a', first.attr('fill'));
                 assert.equal('14px', first.attr('font-size'));
                 assert.equal(null, first.attr('font-family'));
                 assert.equal('B: 2', second.text());
@@ -591,6 +586,42 @@ describe('D3Funnel', () => {
             getFunnel().draw(getBasicData());
 
             assert.isTrue(select('#funnel text').attr('fill').indexOf('#777') > -1);
+        });
+
+        it('should give inside labels a contrast of at least 4.5:1 with each block color', () => {
+            const { block, label } = D3Funnel.defaults;
+            const colorizer = new Colorizer();
+
+            // The relative luminance of a color, as WCAG defines it
+            const getLuminance = (hex) => {
+                const channels = ['r', 'g', 'b'].map((channel) => {
+                    const value = color(hex).rgb()[channel] / 255;
+
+                    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+                });
+
+                return (0.2126 * channels[0]) + (0.7152 * channels[1]) + (0.0722 * channels[2]);
+            };
+            const getContrast = (a, b) => {
+                const [lighter, darker] = [getLuminance(a), getLuminance(b)].sort((x, y) => y - x);
+
+                return (lighter + 0.05) / (darker + 0.05);
+            };
+
+            block.fill.colors.forEach((blockColor) => {
+                const background = colorizer.shade(blockColor, block.barOverlay.shade);
+
+                // Labels sit on the block, on the lighter background behind an overlay, and on
+                // either one while highlighted
+                [
+                    blockColor,
+                    colorizer.shade(blockColor, block.highlight.shade),
+                    background,
+                    colorizer.shade(background, block.highlight.shade),
+                ].forEach((fill) => {
+                    assert.isAtLeast(getContrast(label.inside.color, fill), 4.5, fill);
+                });
+            });
         });
     });
 
@@ -1595,7 +1626,7 @@ describe('D3Funnel', () => {
                 const event = new MouseEvent('mouseover');
 
                 getFunnel().draw([
-                    { label: 'A', value: 1, fillColor: '#fff' },
+                    { label: 'A', value: 1, fillColor: '#808080' },
                 ], {
                     block: {
                         highlight: {
@@ -1606,8 +1637,8 @@ describe('D3Funnel', () => {
 
                 select('#funnel path').node().dispatchEvent(event);
 
-                // #fff * -1/5 => #cccccc
-                assert.equal('#cccccc', select('#funnel path').attr('fill'));
+                // #808080 * 1/5 => #999999
+                assert.equal('#999999', select('#funnel path').attr('fill'));
             });
 
             it('should shade and restore both paths of a block with an overlay', () => {
@@ -1629,9 +1660,9 @@ describe('D3Funnel', () => {
                 overlay.dispatchEvent(new MouseEvent('mouseover'));
 
                 // Each path is shaded from its resting color:
-                // #a6a6a6 * -1/5 => #858585; #808080 * -1/5 => #666666
-                assert.equal('#858585', background.getAttribute('fill'));
-                assert.equal('#666666', overlay.getAttribute('fill'));
+                // #a6a6a6 * 1/5 => #b8b8b8; #808080 * 1/5 => #999999
+                assert.equal('#b8b8b8', background.getAttribute('fill'));
+                assert.equal('#999999', overlay.getAttribute('fill'));
 
                 overlay.dispatchEvent(new MouseEvent('mouseout'));
 
@@ -1685,10 +1716,10 @@ describe('D3Funnel', () => {
 
                 assert.equal(`url(#${id}-gradient-0-highlight)`, path.getAttribute('fill'));
 
-                // Edge: #666666 * -1/5 => #525252; center: #808080 * -1/5 => #666666
+                // Edge: #666666 * 1/5 => #858585; center: #808080 * 1/5 => #999999
                 const stops = selectAll(`#funnel defs #${id}-gradient-0-highlight stop`).nodes();
-                assert.equal('stop-color: #525252', stops[0].getAttribute('style'));
-                assert.equal('stop-color: #666666', stops[1].getAttribute('style'));
+                assert.equal('stop-color: #858585', stops[0].getAttribute('style'));
+                assert.equal('stop-color: #999999', stops[1].getAttribute('style'));
 
                 path.dispatchEvent(new MouseEvent('mouseout'));
 
@@ -2785,7 +2816,7 @@ describe('D3Funnel', () => {
                     const proxy = sinon.fake();
 
                     getFunnel().draw([
-                        { label: 'A', value: 1, fillColor: '#fff' },
+                        { label: 'A', value: 1, fillColor: '#808080' },
                     ], {
                         block: {
                             highlight: {
@@ -2803,7 +2834,7 @@ describe('D3Funnel', () => {
                     const originalFill = path.attr('fill');
 
                     path.node().dispatchEvent(new MouseEvent('mouseover'));
-                    assert.equal('#cccccc', path.attr('fill'));
+                    assert.equal('#999999', path.attr('fill'));
                     path.node().dispatchEvent(new MouseEvent('mouseout'));
                     assert.equal(originalFill, path.attr('fill'));
 

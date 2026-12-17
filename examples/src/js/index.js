@@ -88,22 +88,17 @@ const settings = {
             },
         },
     },
-    accessibleColors: {
+    // The block-level colors are dark, so they need light labels, and highlighting that darkens
+    // blocks to keep the labels readable
+    blockLevelColors: {
         block: {
-            fill: {
-                // A palette where every color has at least a 4.5:1 contrast with white labels
-                colors: [
-                    '#2e78be',
-                    '#a63c0c',
-                    '#32844a',
-                    '#7f387a',
-                    '#a76616',
-                    '#564597',
-                    '#07837e',
-                    '#a6344f',
-                    '#727a23',
-                    '#2e5263',
-                ],
+            highlight: {
+                shade: -0.2,
+            },
+        },
+        label: {
+            inside: {
+                color: '#fff',
             },
         },
     },
@@ -163,8 +158,8 @@ const colorData = {
     blocks: [
         { label: 'Teal', value: 12000, fillColor: '#008080' },
         { label: 'Byzantium', value: 4000, fillColor: '#702963' },
-        { label: 'Persimmon', value: 2500, fillColor: '#ff634d' },
-        { label: 'Azure', value: 1500, fillColor: '#007fff' },
+        { label: 'Crimson', value: 2500, fillColor: '#dc143c' },
+        { label: 'Royal Blue', value: 1500, fillColor: '#4169e1' },
     ],
     smallBlocks: [
         { label: 'Sienna', value: 300, fillColor: '#a0522d' },

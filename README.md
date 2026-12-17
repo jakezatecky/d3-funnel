@@ -83,18 +83,18 @@ A block's _length_ is its size along the main axis, and its _breadth_ is its siz
 | `block.proportionalBreadth`       | Whether the block breadths narrow in proportion to their value decrease. | bool     | `false`               |
 | `block.barOverlay.enabled`        | Whether the blocks have bar chart overlays proportional to its weight.   | bool     | `false`               |
 | `block.barOverlay.shade`          | The shade adjustment of the block behind its overlay, from `-1` to `1`.  | number   | `0.3`                 |
-| `block.fill.colors`               | Hex block colors as a repeating array or function of index. See below.   | mixed    | `d3.schemeCategory10` |
+| `block.fill.colors`               | Hex block colors as a repeating array or function of index. See below.   | mixed    | See below             |
 | `block.fill.type`                 | Either `'solid'` or `'gradient'`.                                        | string   | `'solid'`             |
 | `block.fill.gradientShade`        | The shade adjustment of the edges of gradient fills, from `-1` to `1`.   | number   | `-0.2`                |
 | `block.minLength`                 | The minimum pixel length of a block.                                     | number   | `0`                   |
 | `block.gap`                       | The pixel space between blocks. The funnel's outline is preserved.       | number   | `0`                   |
 | `block.highlight.enabled`         | Whether the blocks are highlighted on hover.                             | bool     | `false`               |
-| `block.highlight.shade`           | The shade adjustment of a highlighted block, from `-1` to `1`.           | number   | `-0.2`                |
+| `block.highlight.shade`           | The shade adjustment of a highlighted block, from `-1` to `1`.           | number   | `0.2`                 |
 | `label.fontFamily`                | Any valid font family for the labels.                                    | string   | `null`                |
 | `label.fontSize`                  | Any valid font size for the labels.                                      | string   | `'14px'`              |
 | `label.lineHeight`                | The height of each line of a label, as a multiple of its font size.      | number   | `1.4`                 |
 | `label.inside.enabled`            | Whether to display labels within the blocks.                             | bool     | `true`                |
-| `label.inside.color`              | Any valid hex color for the inside labels.                               | string   | `'#fff'`              |
+| `label.inside.color`              | Any valid hex color for the inside labels.                               | string   | `'#1a1a1a'`           |
 | `label.inside.format`             | Either `function(label, value)` or a format string. See below.           | mixed    | `'{l}: {f}'`          |
 | `label.inside.verticalAlign`      | Where to place labels within their blocks: `top`, `middle`, or `bottom`. | string   | `'middle'`            |
 | `label.inside.overflow`           | Either `'visible'` or `'ellipsis'` to truncate labels wider than blocks. | string   | `'visible'`           |
@@ -200,7 +200,19 @@ Remember that narrower edges curve less, so the blocks at a funnel's narrow end 
 
 ### Block Colors
 
-The option `block.fill.colors` takes either an array of colors, which repeats from the start when there are more blocks than colors, or a function that returns the color of a block index, such as a D3 ordinal scale.
+The option `block.fill.colors` takes either an array of colors, which repeats loop back to the start when there are more blocks than colors, or a function that returns a color for a given block index, such as a D3 ordinal scale. The default colors originate form D3's `schemeCategory10`, with some colors lightened just enough to give the default labels a contrast ratio of at least 4.5:1, which [WCAG 2.2 AA](https://www.w3.org/TR/WCAG22/#contrast-minimum) requires:
+
+``` javascript
+['#3a89c7', '#ff7f0e', '#2ca02c', '#f0433a', '#9e70c7', '#b0766a', '#e377c2', '#848484', '#bcbd22', '#17becf']
+```
+
+The lighter background behind a `block.barOverlay` and the lighter shade of a highlighted block only raise this contrast.
+The darker edges of `'gradient'` fills lower it, but labels sit near the middle of their blocks, where the gradient is the block's own color.
+If you choose your own colors, check their contrast against `label.inside.color`.
+For dark colors with light labels, also set `block.highlight.shade` to a negative number, so that highlighting darkens blocks instead.
+
+#### Hex Requirement
+
 Each color must be a hex color, such as `'#1f77b4'` or `'#fff'`, because the chart derives the shades of its overlays, highlights, gradients, and ovals from it.
 Some D3 color interpolators, such as `d3.interpolateBlues`, return `rgb()` strings instead, so convert their colors to hex:
 
@@ -314,7 +326,7 @@ An example `data` object is below:
         fontFamily: null,
         inside: {
             formatted: 'Visitors: 150',
-            color: '#fff',
+            color: '#1a1a1a',
         },
         outside: {
             formatted: 'Visitors: 150',

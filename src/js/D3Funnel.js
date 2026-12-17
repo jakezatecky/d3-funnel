@@ -1,5 +1,4 @@
 import { easeLinear } from 'd3-ease';
-import { schemeCategory10 } from 'd3-scale-chromatic';
 import { select } from 'd3-selection';
 import 'd3-transition';
 import { nanoid } from 'nanoid';
@@ -39,7 +38,20 @@ class D3Funnel {
                 shade: 0.3,
             },
             fill: {
-                colors: schemeCategory10,
+                // D3's `schemeCategory10`, with each color lightened only as far as needed to give
+                // the default near-black labels a contrast of at least 4.5:1
+                colors: [
+                    '#3a89c7',
+                    '#ff7f0e',
+                    '#2ca02c',
+                    '#f0433a',
+                    '#9e70c7',
+                    '#b0766a',
+                    '#e377c2',
+                    '#848484',
+                    '#bcbd22',
+                    '#17becf',
+                ],
                 type: 'solid',
                 gradientShade: -0.2,
             },
@@ -47,7 +59,8 @@ class D3Funnel {
             gap: 0,
             highlight: {
                 enabled: false,
-                shade: -0.2,
+                // Lighten highlighted blocks, which only raises the contrast of dark labels
+                shade: 0.2,
             },
         },
         label: {
@@ -56,7 +69,7 @@ class D3Funnel {
             lineHeight: 1.4,
             inside: {
                 enabled: true,
-                color: '#fff',
+                color: '#1a1a1a',
                 format: '{l}: {f}',
                 verticalAlign: 'middle',
                 overflow: 'visible',

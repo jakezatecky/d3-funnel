@@ -21,7 +21,11 @@
 * The tooltip element now remains in the container, hidden with `display: none`, after the mouse leaves a block instead of being removed.
 * Tooltip text is no longer bold by default and instead inherits the page's font weight
   * Set `tooltip.style['font-weight']` to `'bold'` to restore it.
-* Highlighted blocks now shade each path from its resting color, so blocks with bar overlays darken by the same amount as other blocks instead of noticeably more
+* Highlighted blocks now shade each path from its resting color, so blocks with bar overlays change by the same amount as other blocks instead of noticeably more
+* Inside labels are now near-black (`#1a1a1a`) instead of white, and the default `block.fill.colors` lighten five of D3's `schemeCategory10` colors, so that every block gives its label a contrast of at least 4.5:1
+  * Set `label.inside.color` to `'#fff'` and `block.fill.colors` to `d3.schemeCategory10` to restore the previous colors.
+* Highlighted blocks now lighten instead of darken, as `block.highlight.shade` defaults to `0.2` instead of `-0.2`, which keeps dark labels readable
+  * Set `block.highlight.shade` to `-0.2` to restore the previous behavior, such as for light labels on dark colors.
 
 #### Packaging
 
@@ -32,6 +36,7 @@
 * Restrict imports to the package root, so deep imports such as `d3-funnel/dist/index.js` or `d3-funnel/src/d3-funnel/D3Funnel.js` now fail
 * The browser bundle (`dist/d3-funnel.min.js`) no longer includes D3 and instead uses the global `d3`, so load D3 before it (e.g., from `https://cdn.jsdelivr.net/npm/d3@7`)
 * Replace the `browser` package field with `unpkg` and `jsdelivr` fields, which CDNs use to serve the browser bundle
+* Remove the `d3-scale-chromatic` dependency, which only provided the previous default colors
 
 ### Migrating to v3
 
