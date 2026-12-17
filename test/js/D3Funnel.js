@@ -339,6 +339,65 @@ describe('D3Funnel', () => {
 
                 assert.isTrue(document.querySelectorAll(`#${id}`).length === 1);
             });
+
+            describe('when redrawn during an animation', () => {
+                const data = [
+                    { label: 'A', value: 3 },
+                    { label: 'B', value: 2 },
+                    { label: 'C', value: 1 },
+                ];
+
+                function getBlockCount() {
+                    return document.querySelectorAll('#funnel svg [role="listitem"]').length;
+                }
+
+                function wait(milliseconds) {
+                    return new Promise((resolve) => {
+                        setTimeout(resolve, milliseconds);
+                    });
+                }
+
+                it('should not add the earlier drawing\'s blocks to an unanimated chart', async () => {
+                    const funnel = getFunnel();
+
+                    funnel.draw(data, { chart: { animation: { duration: 20 } } });
+                    funnel.draw(data);
+
+                    await wait(200);
+
+                    assert.equal(3, getBlockCount());
+                });
+
+                it('should not add the earlier drawing\'s blocks to an animated chart', async () => {
+                    const funnel = getFunnel();
+                    const options = { chart: { animation: { duration: 20 } } };
+
+                    funnel.draw(data, options);
+                    await wait(30);
+                    funnel.draw(data, options);
+
+                    await wait(200);
+
+                    assert.equal(3, getBlockCount());
+                });
+
+                it('should not draw the earlier drawing\'s waiting ovals', async () => {
+                    const funnel = getFunnel();
+
+                    funnel.draw(getBasicData(), {
+                        chart: {
+                            direction: 'up',
+                            curve: { enabled: true },
+                            animation: { duration: 20 },
+                        },
+                    });
+                    funnel.draw(getBasicData(), { chart: { direction: 'up' } });
+
+                    await wait(200);
+
+                    assert.equal(0, document.querySelectorAll('#funnel svg > path').length);
+                });
+            });
         });
 
         describe('drawLabel', () => {

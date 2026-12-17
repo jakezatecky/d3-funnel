@@ -936,7 +936,15 @@ class D3Funnel {
             .attr('d', this.getPathDefinition(index, false));
 
         if (isAnimated) {
+            const { id } = this;
+
             pathDrawing.on('end', () => {
+                // The animation outlives the elements it is drawn on, so a chart drawn again before
+                // it finishes must not receive the rest of the previous animation's blocks
+                if (this.id !== id) {
+                    return;
+                }
+
                 if (isOvalWaiting) {
                     this.drawOval(this.svg, index);
                 }

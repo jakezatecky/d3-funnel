@@ -105,6 +105,7 @@ These changes affect the TypeScript types.
 
 * Fix `require('d3-funnel')` throwing `self is not defined` outside of the browser
 * Fix tooltips failing to appear, and throwing an error on mouseout, after redrawing a chart while a tooltip was visible
+* Fix animations from a previous drawing persisting into a new drawing
 * Fix drawing a chart overwriting the `D3Funnel.defaults` width and height with its container's dimensions, which later charts in zero-sized containers would then inherit
 * Fix `block.barOverlay` overlays falling short of their value on straight funnels for blocks not starting at the left edge of the chart
 * Fix tooltips jumping out of place when first shown, such as when moving the mouse between blocks or between an overlay and its block
