@@ -35,6 +35,7 @@
 * Point the package entry at the source in `src`, which is no longer transpiled, so an app's own bundler decides which browsers to target
 * Restrict imports to the package root, so deep imports such as `d3-funnel/dist/index.js` or `d3-funnel/src/d3-funnel/D3Funnel.js` now fail
 * The browser bundle (`dist/d3-funnel.min.js`) no longer includes D3 and instead uses the global `d3`, so load D3 before it (e.g., from `https://cdn.jsdelivr.net/npm/d3@7`)
+  * The bundle throws an error naming the problem if D3 is not loaded first.
 * Replace the `browser` package field with `unpkg` and `jsdelivr` fields, which CDNs use to serve the browser bundle
 * Remove the `d3-scale-chromatic` dependency, which only provided the previous default colors
 

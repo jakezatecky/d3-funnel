@@ -17,7 +17,7 @@ Licensed under the ${pkg.license} License.
 export default {
     target: 'browserslist',
     mode: 'production',
-    entry: path.join(dirname, 'src/index.js'),
+    entry: path.join(dirname, 'src/browser.js'),
     externals: [
         // Resolve the D3 modules to the full D3 library, which is the `d3` global in the browser,
         // rather than bundling a second copy. Other dependencies (i.e., nanoid) are bundled.
