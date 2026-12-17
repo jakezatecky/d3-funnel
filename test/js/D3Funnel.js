@@ -122,12 +122,20 @@ describe('D3Funnel', () => {
                 }, Error, 'Data array must contain at least one element.');
             });
 
-            it('should throw an error when the first data array element is not an object', () => {
+            it('should throw an error when a data entry is not an object', () => {
                 const funnel = getFunnel();
 
                 assert.throws(() => {
-                    funnel.draw(['Not array']);
-                }, Error, 'Data array elements must be an object.');
+                    funnel.draw(['Not object']);
+                }, Error, 'Data entry 0 must be an object');
+            });
+
+            it('should throw an error when a data entry is null', () => {
+                const funnel = getFunnel();
+
+                assert.throws(() => {
+                    funnel.draw([null]);
+                }, Error, 'Data entry 0 must be an object');
             });
 
             it('should throw an error when given the legacy array format', () => {
@@ -135,15 +143,35 @@ describe('D3Funnel', () => {
 
                 assert.throws(() => {
                     funnel.draw([['Label', 100]]);
-                }, Error, 'the legacy array format was removed in v3');
+                }, Error, 'The legacy array format was removed in v3.');
             });
 
-            it('should throw an error when the first data array element does not have a value', () => {
+            it('should throw an error when a data entry does not have a value', () => {
                 const funnel = getFunnel();
 
                 assert.throws(() => {
                     funnel.draw([{ label: 'Only Label' }]);
-                }, Error, 'Data array elements must contain a label and value.');
+                }, Error, 'Data entry 0 must have a label and a value.');
+            });
+
+            it('should throw an error when a data entry has a non-numeric value', () => {
+                const funnel = getFunnel();
+
+                assert.throws(() => {
+                    funnel.draw([{ label: 'A', value: '100' }]);
+                }, Error, 'Data entry 0 must have a numeric value, not string.');
+            });
+
+            it('should name the invalid entry when it is not the first', () => {
+                const funnel = getFunnel();
+
+                assert.throws(() => {
+                    funnel.draw([
+                        { label: 'A', value: 100 },
+                        { label: 'B', value: 50 },
+                        { label: 'C' },
+                    ]);
+                }, Error, 'Data entry 2 must have a label and a value.');
             });
 
             it('should draw as many blocks as there are elements', () => {

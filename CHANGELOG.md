@@ -10,6 +10,7 @@
 * Remove the `height` property from the block data passed to event handlers
 * Rename and restructure several options and block event data properties to better reflect what they do and reduce ambiguity; see [Migrating to v3](#migrating-to-v3)
 * Remove support for the legacy array-of-arrays data structure, deprecated since v1.1.0; data entries must now be objects (e.g., `{ label: 'Applicants', value: 12000 }`)
+* Validate every data entry instead of only the first, throwing an error that names the entry when it is not an object, lacks a `label` or `value`, or has a non-numeric `value`
 
 #### Runtime
 

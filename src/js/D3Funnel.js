@@ -268,17 +268,26 @@ class D3Funnel {
             throw new Error('Data array must contain at least one element.');
         }
 
-        if (typeof data[0] !== 'object') {
-            throw new Error('Data array elements must be an object.');
-        }
+        const example = "{ label: 'Applicants', value: 12000 }";
 
-        if (Array.isArray(data[0])) {
-            throw new Error('Data array elements must be objects; the legacy array format was removed in v3.');
-        }
+        // Name the offending entry, so that a mistake in a long list is easy to find
+        data.forEach((entry, index) => {
+            if (Array.isArray(entry)) {
+                throw new Error(`Data entry ${index} must be an object, such as ${example}. The legacy array format was removed in v3.`);
+            }
 
-        if (data[0].label === undefined || data[0].value === undefined) {
-            throw new Error('Data array elements must contain a label and value.');
-        }
+            if (typeof entry !== 'object' || entry === null) {
+                throw new Error(`Data entry ${index} must be an object, such as ${example}.`);
+            }
+
+            if (entry.label === undefined || entry.value === undefined) {
+                throw new Error(`Data entry ${index} must have a label and a value.`);
+            }
+
+            if (typeof entry.value !== 'number') {
+                throw new Error(`Data entry ${index} must have a numeric value, not ${typeof entry.value}.`);
+            }
+        });
     }
 
     /**
