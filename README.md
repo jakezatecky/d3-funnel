@@ -138,6 +138,78 @@ To put the first block at the narrow tip instead, reverse the data.
 The `chart.width` and `chart.height` options always describe the chart on screen, so a horizontal funnel usually suits a container that is wider than it is tall.
 The blocks of a horizontal funnel are often shorter than their labels, so consider setting `label.inside.overflow` to `'ellipsis'`.
 
+### Block Colors
+
+The option `block.fill.colors` takes either an array of colors, which repeats loop back to the start when there are more blocks than colors, or a function that returns a color for a given block index, such as a D3 ordinal scale. The default colors originate form D3's `schemeCategory10`, with some colors lightened just enough to give the default labels a contrast ratio of at least 4.5:1, which [WCAG 2.2 AA](https://www.w3.org/TR/WCAG22/#contrast-minimum) requires:
+
+``` javascript
+['#3a89c7', '#ff7f0e', '#2ca02c', '#f0433a', '#9e70c7', '#b0766a', '#e377c2', '#848484', '#bcbd22', '#17becf']
+```
+
+The lighter background behind a `block.barOverlay` and the lighter shade of a highlighted block only raise this contrast.
+The darker edges of `'gradient'` fills lower it, but labels sit near the middle of their blocks, where the gradient is the block's own color.
+If you choose your own colors, check their contrast against `label.inside.color`.
+For dark colors with light labels, also set `block.highlight.shade` to a negative number, so that highlighting darkens blocks instead.
+
+#### Hex Requirement
+
+Each color must be a hex color, such as `'#1f77b4'` or `'#fff'`, because the chart derives the shades of its overlays, highlights, gradients, and ovals from it.
+Some D3 color interpolators, such as `d3.interpolateBlues`, return `rgb()` strings instead, so convert their colors to hex:
+
+``` javascript
+chart.draw(data, {
+    block: {
+        fill: {
+            colors: (index) => d3.color(d3.interpolateBlues(1 - (index / data.length))).formatHex(),
+        },
+    },
+});
+```
+
+### Label/Tooltip Format
+
+The options `label.inside.format`, `label.outside.format`, `tooltip.format`, and `accessibility.blockFormat` can each be either a function or a string.
+The following keys will be substituted by the string formatter:
+
+| Key     | Description                  |
+| ------- | ---------------------------- |
+| `'{l}'` | The block's supplied label.  |
+| `'{v}'` | The block's raw value.       |
+| `'{f}'` | The block's formatted value. |
+
+### Tooltip Styles
+
+The option `tooltip.style` holds the CSS properties applied to the tooltip, keyed by their CSS names.
+Your properties are merged into the defaults below, and setting a property to `null` removes it.
+The tooltip's border is drawn in the block's color unless you set `border` or `border-color`.
+
+``` javascript
+{
+    background: 'rgb(255,255,255,0.75)',
+    'border-style': 'solid',
+    'border-width': '1px',
+    color: '#000',
+    'font-size': '14px',
+    padding: '5px 15px',
+    'text-align': 'center',
+}
+```
+
+For example, to use a dark tooltip without a border:
+
+``` javascript
+chart.draw(data, {
+    tooltip: {
+        enabled: true,
+        style: {
+            background: '#222',
+            color: '#fff',
+            'border-style': null,
+        },
+    },
+});
+```
+
 ### Outside Labels
 
 Set `label.outside.enabled` to draw labels outside the funnel.
@@ -198,67 +270,6 @@ chart.draw(data, {
 A shallow curve with a large gap will instead leave a wide band of empty space between the blocks.
 Remember that narrower edges curve less, so the blocks at a funnel's narrow end have shallower ovals than those at its wide end.
 
-### Block Colors
-
-The option `block.fill.colors` takes either an array of colors, which repeats loop back to the start when there are more blocks than colors, or a function that returns a color for a given block index, such as a D3 ordinal scale. The default colors originate form D3's `schemeCategory10`, with some colors lightened just enough to give the default labels a contrast ratio of at least 4.5:1, which [WCAG 2.2 AA](https://www.w3.org/TR/WCAG22/#contrast-minimum) requires:
-
-``` javascript
-['#3a89c7', '#ff7f0e', '#2ca02c', '#f0433a', '#9e70c7', '#b0766a', '#e377c2', '#848484', '#bcbd22', '#17becf']
-```
-
-The lighter background behind a `block.barOverlay` and the lighter shade of a highlighted block only raise this contrast.
-The darker edges of `'gradient'` fills lower it, but labels sit near the middle of their blocks, where the gradient is the block's own color.
-If you choose your own colors, check their contrast against `label.inside.color`.
-For dark colors with light labels, also set `block.highlight.shade` to a negative number, so that highlighting darkens blocks instead.
-
-#### Hex Requirement
-
-Each color must be a hex color, such as `'#1f77b4'` or `'#fff'`, because the chart derives the shades of its overlays, highlights, gradients, and ovals from it.
-Some D3 color interpolators, such as `d3.interpolateBlues`, return `rgb()` strings instead, so convert their colors to hex:
-
-``` javascript
-chart.draw(data, {
-    block: {
-        fill: {
-            colors: (index) => d3.color(d3.interpolateBlues(1 - (index / data.length))).formatHex(),
-        },
-    },
-});
-```
-
-### Tooltip Styles
-
-The option `tooltip.style` holds the CSS properties applied to the tooltip, keyed by their CSS names.
-Your properties are merged into the defaults below, and setting a property to `null` removes it.
-The tooltip's border is drawn in the block's color unless you set `border` or `border-color`.
-
-``` javascript
-{
-    background: 'rgb(255,255,255,0.75)',
-    'border-style': 'solid',
-    'border-width': '1px',
-    color: '#000',
-    'font-size': '14px',
-    padding: '5px 15px',
-    'text-align': 'center',
-}
-```
-
-For example, to use a dark tooltip without a border:
-
-``` javascript
-chart.draw(data, {
-    tooltip: {
-        enabled: true,
-        style: {
-            background: '#222',
-            color: '#fff',
-            'border-style': null,
-        },
-    },
-});
-```
-
 ### Accessibility
 
 Screen readers announce the chart as a list, with one item for each block.
@@ -277,17 +288,6 @@ chart.draw(data, {
     },
 });
 ```
-
-### Label/Tooltip Format
-
-The options `label.inside.format`, `label.outside.format`, `tooltip.format`, and `accessibility.blockFormat` can each be either a function or a string.
-The following keys will be substituted by the string formatter:
-
-| Key     | Description                  |
-| ------- | ---------------------------- |
-| `'{l}'` | The block's supplied label.  |
-| `'{v}'` | The block's raw value.       |
-| `'{f}'` | The block's formatted value. |
 
 ### Event Data
 
