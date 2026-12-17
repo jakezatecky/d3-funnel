@@ -275,6 +275,7 @@ Remember that narrower edges curve less, so the blocks at a funnel's narrow end 
 Screen readers announce the chart as a list, with one item for each block.
 Each item's text comes from `accessibility.blockFormat`, independent of the visible label, so hidden or truncated labels are still announced in full.
 The chart's labels, ovals, and tooltip are hidden from screen readers, as they only repeat this information visually.
+Pressing the Escape key hides a shown tooltip until the mouse leaves its block, so it never has to cover anything.
 
 Always set `accessibility.chartName` to describe the chart.
 Without a name, screen readers announce only an unnamed list of blocks, leaving users to guess what the list represents.

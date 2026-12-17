@@ -2486,6 +2486,64 @@ describe('D3Funnel', () => {
                 assert.equal('none', select('#funnel .d3-funnel-tooltip').style('display'));
             });
 
+            it('should keep the tooltip when moving between a block and its overlay', () => {
+                getFunnel().draw(getBasicData(), {
+                    block: {
+                        barOverlay: {
+                            enabled: true,
+                        },
+                    },
+                    tooltip: {
+                        enabled: true,
+                    },
+                });
+
+                const [background, overlay] = selectAll('#funnel path').nodes();
+
+                overlay.dispatchEvent(new MouseEvent('mousemove'));
+                overlay.dispatchEvent(new MouseEvent('mouseout', { relatedTarget: background }));
+
+                assert.equal('inline-block', select('#funnel .d3-funnel-tooltip').style('display'));
+            });
+
+            it('should keep a dismissed tooltip hidden until the mouse leaves the block', () => {
+                getFunnel().draw(getBasicData(), {
+                    tooltip: {
+                        enabled: true,
+                    },
+                });
+
+                const path = select('#funnel path').node();
+                const getTooltipDisplay = () => select('#funnel .d3-funnel-tooltip').style('display');
+
+                path.dispatchEvent(new MouseEvent('mousemove'));
+                document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+                path.dispatchEvent(new MouseEvent('mousemove'));
+
+                assert.equal('none', getTooltipDisplay());
+
+                path.dispatchEvent(new MouseEvent('mouseout'));
+                path.dispatchEvent(new MouseEvent('mousemove'));
+
+                assert.equal('inline-block', getTooltipDisplay());
+            });
+
+            it('should stop listening for the Escape key once destroyed', () => {
+                const funnel = getFunnel();
+                const spy = sinon.spy(document, 'removeEventListener');
+
+                funnel.draw(getBasicData(), {
+                    tooltip: {
+                        enabled: true,
+                    },
+                });
+                select('#funnel path').node().dispatchEvent(new MouseEvent('mousemove'));
+                funnel.destroy();
+                spy.restore();
+
+                assert.isTrue(spy.calledWith('keydown', funnel.tooltip.onKeyDown));
+            });
+
             it('should render a tooltip after the chart is redrawn mid-hover', () => {
                 const mouseMove = new MouseEvent('mousemove');
                 const mouseOut = new MouseEvent('mouseout');

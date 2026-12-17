@@ -145,6 +145,9 @@ class D3Funnel {
      * @return {void}
      */
     destroy() {
+        // Stop the tooltip, if any, from listening to the page
+        this.tooltip?.hide();
+
         // Remove everything from the container, including any tooltip. Event listeners go along
         // with the elements they are attached to
         this.container.replaceChildren();
@@ -1007,7 +1010,12 @@ class D3Funnel {
                 .on('mousemove.tooltip', (event) => {
                     this.tooltip.show(event, block.tooltip.formatted, block.fill.raw);
                 })
-                .on('mouseout.tooltip', () => this.tooltip.hide());
+                .on('mouseout.tooltip', (event) => {
+                    // Moving between a block's path and its overlay does not leave the block
+                    if (!group.node().contains(event.relatedTarget)) {
+                        this.tooltip.hide();
+                    }
+                });
         }
 
         this.drawLabel(index);

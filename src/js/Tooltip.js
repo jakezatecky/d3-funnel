@@ -11,10 +11,16 @@ class Tooltip {
 
         // Created when first shown, then reused, so that moving between blocks only updates it
         this.element = null;
+
+        // Whether the tooltip was dismissed with the Escape key, which keeps it hidden until it is
+        // next hidden, such as when the mouse leaves the block
+        this.isDismissed = false;
+
+        this.onKeyDown = this.onKeyDown.bind(this);
     }
 
     /**
-     * Show the tooltip beside the mouse, creating the tooltip if needed.
+     * Show the tooltip beside the mouse, creating the tooltip if needed, unless it was dismissed.
      *
      * @param {MouseEvent} event
      * @param {string}     text
@@ -23,6 +29,14 @@ class Tooltip {
      * @return {void}
      */
     show(event, text, borderColor) {
+        if (this.isDismissed) {
+            return;
+        }
+
+        // Listen for the Escape key while the tooltip is shown. Adding the same listener again has
+        // no effect
+        document.addEventListener('keydown', this.onKeyDown);
+
         if (!this.element) {
             this.element = document.createElement('div');
             this.element.setAttribute('class', 'd3-funnel-tooltip');
@@ -41,11 +55,37 @@ class Tooltip {
     }
 
     /**
-     * Hide the tooltip, if shown.
+     * Hide the tooltip, if shown, and let it show again if it was dismissed.
      *
      * @return {void}
      */
     hide() {
+        this.isDismissed = false;
+        this.conceal();
+    }
+
+    /**
+     * Hide the tooltip when the Escape key is pressed, until it is next hidden.
+     *
+     * @param {KeyboardEvent} event
+     *
+     * @return {void}
+     */
+    onKeyDown(event) {
+        if (event.key === 'Escape') {
+            this.isDismissed = true;
+            this.conceal();
+        }
+    }
+
+    /**
+     * Hide the tooltip element, if any, and stop listening for the Escape key.
+     *
+     * @return {void}
+     */
+    conceal() {
+        document.removeEventListener('keydown', this.onKeyDown);
+
         if (this.element) {
             this.element.style.display = 'none';
         }

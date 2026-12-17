@@ -130,4 +130,56 @@ describe('Tooltip', () => {
             assert.isNull(getElement());
         });
     });
+
+    describe('dismissal', () => {
+        function pressKey(key) {
+            document.dispatchEvent(new KeyboardEvent('keydown', { key }));
+        }
+
+        it('should hide a shown tooltip when the Escape key is pressed', () => {
+            getTooltip().show(mouseAt(100, 100), 'Text', '#808080');
+            pressKey('Escape');
+
+            assert.equal('none', getElement().style.display);
+        });
+
+        it('should ignore other keys', () => {
+            getTooltip().show(mouseAt(100, 100), 'Text', '#808080');
+            pressKey('Enter');
+
+            assert.equal('inline-block', getElement().style.display);
+        });
+
+        it('should keep a dismissed tooltip hidden as the mouse moves', () => {
+            const tooltip = getTooltip();
+
+            tooltip.show(mouseAt(100, 100), 'Text', '#808080');
+            pressKey('Escape');
+            tooltip.show(mouseAt(110, 100), 'Text', '#808080');
+
+            assert.equal('none', getElement().style.display);
+        });
+
+        it('should show a dismissed tooltip again once it has been hidden', () => {
+            const tooltip = getTooltip();
+
+            tooltip.show(mouseAt(100, 100), 'Text', '#808080');
+            pressKey('Escape');
+            tooltip.hide();
+            tooltip.show(mouseAt(100, 100), 'Text', '#808080');
+
+            assert.equal('inline-block', getElement().style.display);
+        });
+
+        it('should not be dismissed by an Escape key pressed while hidden', () => {
+            const tooltip = getTooltip();
+
+            tooltip.show(mouseAt(100, 100), 'Text', '#808080');
+            tooltip.hide();
+            pressKey('Escape');
+            tooltip.show(mouseAt(100, 100), 'Text', '#808080');
+
+            assert.equal('inline-block', getElement().style.display);
+        });
+    });
 });
