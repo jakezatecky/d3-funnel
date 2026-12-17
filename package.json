@@ -30,7 +30,10 @@
   "imports": {
     "#js/*": "./src/js/*"
   },
-  "exports": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./package.json": "./package.json"
+  },
   "main": "./src/index.js",
   "unpkg": "./dist/d3-funnel.min.js",
   "jsdelivr": "./dist/d3-funnel.min.js",
