@@ -1,4 +1,4 @@
-## Unreleased
+## [v3.0.0](https://github.com/jakezatecky/d3-funnel/compare/v2.3.0...v3.0.0) (2026-12-17)
 
 ### Breaking Changes
 
@@ -18,7 +18,7 @@
   * Reverse the data to keep the first block at the tip.
   * `block.proportionalBreadth` now applies to them.
 * Label line heights now scale with the label's font size instead of being fixed at 20 pixels, affecting multi-line labels and labels aligned to the `top` or `bottom`
-* The tooltip element now remains in the container, hidden with `display: none`, after the mouse leaves a block instead of being removed.
+* The tooltip element now remains in the container, hidden with `display: none`, after the mouse leaves a block instead of being removed
 * Tooltip text is no longer bold by default and instead inherits the page's font weight
   * Set `tooltip.style['font-weight']` to `'bold'` to restore it.
 * Highlighted blocks now shade each path from its resting color, so blocks with bar overlays change by the same amount as other blocks instead of noticeably more
