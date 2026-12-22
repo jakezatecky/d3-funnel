@@ -71,7 +71,7 @@
     "playwright": "^1.5.2",
     "prettier": "^3.1.1",
     "publint": "^0.3.24",
-    "sass": "^1.69.5",
+    "sass": "^2.2.0",
     "sass-loader": "^17.0.0",
     "sinon": "^22.0.0",
     "stylelint": "^18.1.0",
