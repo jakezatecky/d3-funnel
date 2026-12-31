@@ -55,7 +55,7 @@
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.5",
     "@fontsource/open-sans": "^6.0.0",
-    "@fontsource/reem-kufi": "^5.3.0",
+    "@fontsource/reem-kufi": "^6.0.1",
     "chai": "^6.0.1",
     "css-loader": "^7.0.0",
     "d3": "^7.0.0",
